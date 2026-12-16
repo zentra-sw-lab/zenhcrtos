@@ -1,0 +1,25 @@
+config BR2_PACKAGE_LIBUSB
+	bool "libusb"
+	select BR2_PACKAGE_PREBUILTS_USBDRIVE
+	select CONFIG_PIPES
+	select BR2_PACKAGE_PTHREAD
+	default n
+	help
+		userspace library for accessing USB devices 
+
+config LIBUSB_ISO_PACKET_ALIGN
+	int "ISO IN packet slot alignment in bytes"
+	depends on BR2_PACKAGE_LIBUSB
+	default 16 if CONFIG_SOC_HC17XX
+	default 1
+	help
+		Declared ISO packet length (and so the packet slot pitch in the
+		transfer buffer) is rounded up to this value by
+		libusb_iso_aligned_length(). HC17xx MUSB command queue needs 16.
+		Set 1 for firmwares whose ISO devices are on EHCI.
+
+config BR2_PACKAGE_LIBUSB_EXAMPLES
+	bool "build libusb examples"
+	depends on BR2_PACKAGE_LIBUSB
+	select CONFIG_CMDS_LIBUSB_EXAMPLES
+

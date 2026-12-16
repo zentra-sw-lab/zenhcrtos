@@ -1,0 +1,24 @@
+diff --git a/common/image.c b/common/image.c
+index 51854aa..e19664e 100644
+--- a/common/image.c
++++ b/common/image.c
+@@ -202,6 +202,7 @@ static const table_entry_t uimage_comp[] = {
+ 	{	IH_COMP_LZO,	"lzo",		"lzo compressed",	},
+ 	{	IH_COMP_LZ4,	"lz4",		"lz4 compressed",	},
+ 	{	IH_COMP_ZSTD,	"zstd",		"zstd compressed",	},
++	{	IH_COMP_LZ77,	"lz77",		"lz77 compressed",	},
+ 	{	-1,		"",		"",			},
+ };
+ 
+diff --git a/include/image.h b/include/image.h
+index b4b284d..9e4e001 100644
+--- a/include/image.h
++++ b/include/image.h
+@@ -331,6 +331,7 @@ enum {
+ 	IH_COMP_LZO,			/* lzo   Compression Used	*/
+ 	IH_COMP_LZ4,			/* lz4   Compression Used	*/
+ 	IH_COMP_ZSTD,			/* zstd   Compression Used	*/
++	IH_COMP_LZ77,			/* lz77  Compression Used	*/
+ 
+ 	IH_COMP_COUNT,
+ };

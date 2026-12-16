@@ -1,0 +1,24 @@
+menuconfig BR2_PACKAGE_FFMPEG_PLUGINS_ENCODERS
+	bool "ffmpeg encoder plugins"
+	default n
+
+if BR2_PACKAGE_FFMPEG_PLUGINS_ENCODERS
+
+config BR2_PACKAGE_FFMPEG_ENCODER_FDK_AAC
+	bool "libfdkaac encoder"
+	select BR2_PACKAGE_PREBUILTS_FDKAACENC
+	default n
+
+config BR2_PACKAGE_FFMPEG_ENCODER_AAC
+	bool "aac encoder"
+	default n
+
+config BR2_PACKAGE_FFMPEG_ENCODER_FLAC
+	bool "flac encoder"
+	default n
+
+config BR2_PACKAGE_FFMPEG_ENCODER_MJPEG
+	bool "mjpeg encoder"
+	default n
+
+endif

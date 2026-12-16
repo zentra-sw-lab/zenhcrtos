@@ -1,0 +1,14 @@
+menuconfig CONFIG_DRV_MMZ_FOR_DUALCORE
+	bool "mmz for dualcore"
+	default n
+
+if CONFIG_DRV_MMZ_FOR_DUALCORE
+choice
+	bool "dualcore role"
+	default CONFIG_DRV_MMZ_FOR_DUALCORE_SLAVE
+config CONFIG_DRV_MMZ_FOR_DUALCORE_SLAVE
+	bool "slave"
+config CONFIG_DRV_MMZ_FOR_DUALCORE_MASTER
+	bool "master"
+endchoice
+endif

@@ -1,0 +1,2 @@
+menuconfig BR2_PACKAGE_APPS_HCAUTH_VERIFY
+	bool "hcauth verify"

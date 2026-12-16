@@ -1,0 +1,104 @@
+#ifndef __HCUAPI_TVDEC_H_
+#define __HCUAPI_TVDEC_H_
+
+#include <hcuapi/iocbase.h>
+#include <hcuapi/kshm.h>
+#include <hcuapi/tvtype.h>
+#include <hcuapi/viddec.h>
+#include <hcuapi/dis.h>
+#include <hcuapi/jpeg_enc.h>
+#include <hcuapi/videnc.h>
+#include <hcuapi/vidmp.h>
+
+typedef enum TVDEC_TRAINING_STATUS {
+	TVDEC_TRAINING_STATUS_SUCCESS,
+	TVDEC_TRAINING_STATUS_FAIL,
+} tvdec_training_status_e;
+
+typedef enum TVDEC_VIDEO_DATA_PATH {
+	TVDEC_VIDEO_TO_DE,
+	TVDEC_VIDEO_TO_DE_ROTATE,
+	TVDEC_VIDEO_TO_KSHM,
+	TVDEC_VIDEO_TO_DE_AND_KSHM,
+	TVDEC_VIDEO_TO_DE_ROTATE_AND_KSHM,
+} tvdec_video_data_path_e;
+
+typedef enum TVDEC_PIPPLE_TYPE {
+	TVDEC_RIPPLE_TYPE_NO,
+	TVDEC_RIPPLE_TYPE_TWILL,
+	TVDEC_RIPPLE_TYPE_H,
+} tvdec_twill_type_e;
+
+typedef struct tvdec_video_info {
+	tvtype_e tv_sys;
+	int width;
+	int height;
+	int frame_rate;
+	int b_progressive;
+} tvdec_video_info_t;
+
+typedef struct tvdec_training_result {
+	tvdec_training_status_e status;
+	uint8_t dc_offset_val;
+	tvdec_twill_type_e twill_test_result; //<! tvdec_twill_type_e
+	uint8_t e_val;
+} tvdec_training_result_t;
+
+typedef struct tvdec_display_info {
+	enum DIS_TYPE dis_type;
+	enum DIS_LAYER dis_layer;
+} tvdec_display_info_t;
+
+typedef struct tvdec_training_params {
+	int  color_diff_value;
+	int  training_times;
+	int  dcoffset_min;
+	int  dcoffset_max;
+} tvdec_training_params_t;
+
+typedef enum TVDEC_COMBINED_MODE {
+	TVDEC_COMBINED_MODE_DISABLE,
+	TVDEC_COMBINED_MODE_4_REGION,
+} tvdec_combined_mode_e;
+
+typedef enum TVDEC_COMBINED_CAPTURE_MODE {
+	TVDEC_COMBINED_CAPTRUE_ORIGINAL,
+	TVDEC_COMBINED_CAPTRUE_COMBINED,
+} tvdec_combined_capture_mode_e;
+
+typedef enum TVDEC_BG_COLOR {
+	TVDEC_BG_COLOR_BLACK,
+	TVDEC_BG_COLOR_BLUE,
+} tvdec_bg_color_e;
+
+#define TVDEC_START			_IO (TVDEC_IOCBASE, 0)
+#define TVDEC_STOP			_IO (TVDEC_IOCBASE, 1)
+#define TVDEC_SET_VIDEO_DATA_PATH	_IO (TVDEC_IOCBASE, 2)
+#define TVDEC_VIDEO_KSHM_ACCESS		_IOR(TVDEC_IOCBASE, 3, struct kshm_info)
+#define TVDEC_SET_VIDEO_ROTATE_MODE	_IO (TVDEC_IOCBASE, 4)
+#define TVDEC_SET_VIDEO_MIRROR_MODE	_IO (TVDEC_IOCBASE, 5)
+#define TVDEC_NOTIFY_CONNECT		_IO (TVDEC_IOCBASE, 6)
+#define TVDEC_NOTIFY_DISCONNECT		_IO (TVDEC_IOCBASE, 7)
+#define TVDEC_GET_VIDEO_INFO		_IOR(TVDEC_IOCBASE, 8, struct tvdec_video_info)
+#define TVDEC_SET_VIDEO_STOP_MODE	_IO (TVDEC_IOCBASE, 9) //<! param: Keep last frame: 1, Black screen: 0
+#define TVDEC_SET_TRAINING_START	_IO (TVDEC_IOCBASE, 10)
+#define TVDEC_NOTIFY_TRAINING_FINISH	_IO (TVDEC_IOCBASE, 11)
+#define TVDEC_GET_TRAINING_RESULT	_IOR(TVDEC_IOCBASE, 12, struct tvdec_training_result)
+#define TVDEC_SET_DC_OFFSET		_IO (TVDEC_IOCBASE, 13) //<! param: 0x1-0xFE
+#define TVDEC_SET_BRIGHTNESS		_IO (TVDEC_IOCBASE, 14) //<! param: 0-100
+#define TVDEC_SET_DISPLAY_INFO		_IOW(TVDEC_IOCBASE, 15, struct tvdec_display_info)
+#define TVDEC_SET_DISPLAY_RECT		_IOW(TVDEC_IOCBASE, 16, struct vdec_dis_rect)
+#define TVDEC_SET_PBP_MODE		_IO (TVDEC_IOCBASE, 17) //<! param: enum VIDEO_PBP_MODE
+#define TVDEC_SET_TRAINING_PARAMS	_IOW(TVDEC_IOCBASE, 18, struct tvdec_training_params)
+#define TVDEC_SET_WM_PARAM		_IOW(TVDEC_IOCBASE, 19, struct wm_param)
+#define TVDEC_SET_VIDEO_MULTI_SCREEN	_IO (TVDEC_IOCBASE, 20) //<! param: enum VIDEO_PBP_SCREEN
+#define TVDEC_SET_DISPLAY_RECT_EXTENTION _IOW(TVDEC_IOCBASE, 21, struct vdec_de_dis_rect)
+#define TVDEC_SET_ENC_TYPE		_IO (TVDEC_IOCBASE, 22) //<! param: videnc_type_e
+#define TVDEC_SET_INPUT_CHANNEL		_IO (TVDEC_IOCBASE, 23) //<! param: uint8_t channel (0 or 1)
+#define TVDEC_PAUSE			_IO (TVDEC_IOCBASE, 24)
+#define TVDEC_RESUME			_IO (TVDEC_IOCBASE, 25)
+#define TVDEC_SET_COMBINED_MODE		_IO (TVDEC_IOCBASE, 26)
+#define TVDEC_SET_COMBINED_REGION_FREEZE _IOW(TVDEC_IOCBASE, 27, struct combine_region_freeze_cfg)
+#define TVDEC_CAPTURE_ONE_PICTURE	_IO (TVDEC_IOCBASE, 28)
+#define TVDEC_SET_BG_COLOR		_IO (TVDEC_IOCBASE, 29)
+#endif /* __HCUAPI_TVDEC_H_ */

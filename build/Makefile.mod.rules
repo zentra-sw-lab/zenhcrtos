@@ -1,0 +1,7 @@
+HMODULE=ON
+
+cflags-y += -G0 -mlong-calls -mno-gpopt -mno-abicalls -fno-pic -pipe -fno-common -DHMODULE
+hmodule_ldflags += -G0 -z max-page-size=0x4 -nostartfiles -nostdlib --whole-archive -m elf32ltsmip -s
+
+export hmodule_ldflags
+export HMODULE

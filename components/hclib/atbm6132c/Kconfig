@@ -1,0 +1,6 @@
+config BR2_PACKAGE_ATBM6132C
+	bool "atbm6132c wifi"
+	depends on CONFIG_NET
+	select CONFIG_DRV_LNXDRIVER
+	select CONFIG_DRV_SOFTIRQ
+	default n

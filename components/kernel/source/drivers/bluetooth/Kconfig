@@ -1,0 +1,9 @@
+config CONFIG_DRV_HBT_RTK_USB
+	bool "Realtek Bluetooth USB driver"
+	select BR2_PACKAGE_PREBUILTS_USBDRIVER_HOST
+	default n
+	help
+	  Enable the Realtek Bluetooth USB host driver (rtk_btusb).
+	  This driver provides the USB transport required for the hbt
+	  Bluetooth stack to communicate with supported Realtek controllers.
+

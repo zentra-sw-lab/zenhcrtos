@@ -1,0 +1,132 @@
+#ifndef _HC_CLK_GATE_H_
+#define _HC_CLK_GATE_H_
+
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+enum CLOCK_GATE {
+	SFLASH_CLK = 0,
+	SDIO_CLK = 1,
+	NAND_FLASH_CLK = 2,
+	DESCRAMBLE_CLK = 3,
+	TSG_CLK = 4,
+	DEMUX1_CLK = 5,
+	DEMUX2_CLK = 6,
+	TS_SWITCH_CLK = 7,
+	ETH_MAC_CLK = 8,
+	SAR_ADC_CLK = 9,
+	VDEC_CLK = 10,
+	DDR_PHY_APB_CLK = 11,
+	DFI_CLK = 12,
+	UART1_CLK = 13,
+	UART2_CLK = 14,
+	I2C1_CLK = 15,
+	HDMI_TX_PHY_REFP_CLK = 16,
+	WATCHDOG_CLK = 17,
+	REALTIMER_CLK = 18,
+	I2C2_CLK = 19,
+	I2C3_CLK = 20,
+	I2C4_CLK = 21,
+	SB_APB_CLK = 22,
+	SB_108M_CLK = 23,
+	SB_1843M_CLK = 24,
+	SB_27M_CLK = 25,
+	VOU_HD_CLK = 26,
+	VE_CLK = 27,
+	DE_CLK = 28,
+	TVENC_SD_CLK = 29,
+	GE_CLK = 30,
+	TVENC_HD_CLK = 31,
+	VIN_CLK = 32,
+	DE_HDMI_CLK = 33,
+	VDAC1_CLK = 34,
+	VDAC2_CLK = 35,
+	VDAC3_CLK = 36,
+	VDAC4_CLK = 37,
+	UART3_4_CLK = 38,
+	SGDMA1_CLK = 39,
+	SGDMA2_CLK = 40,
+	HDMI_TX_CLK = 41,
+	AUDIO_CLK = 42,
+	SPI_MASTER_CLK = 43,
+	DVI_CLK = 44,
+	VOU_HD_EXT_CLK = 45,
+	SPO_CLK = 46,
+	DDP_SPO_CLK = 47,
+	TSDMA_CLK = 48,
+	JENC_CLK = 49,
+	USB0_CLK = 50,
+	USB1_CLK = 51,
+	HDMI_TX_PHY_SYS_CLK = 52,
+	MIPI_CLK = 53,
+	BOOTROM_CLK = 54,
+	TVDEC_CLK = 55,
+	CPU1_CLK = 56,
+	DE4K_HDMI_CLK = 57,
+	DE4K_EXTO_CLK = 58,
+	DE4K_CLK = 59,
+	DE4K_DVI_CLK = 60,
+	DE4K_VIN_CLK = 61,
+	DE4K_VOU_HD_CLK = 62,
+	LVDS_CH1_PIXEL_CLK = 63,
+	LVDS_CLK = 64,
+	VID_HDMI_CLK = 65,
+	VID_CVBS_CLK = 66,
+	HRX_CLK = 67,
+	HRX_IAUDCLK = 68,
+	RGB_CLK = 69,
+	PQ_CLK = 70,
+	AUD_EXTI_1_BCLK_P1 = 71,
+	AUD_EXTI_SP_CLK_P1 = 72,
+	AUD_EXTO_1_MCLK_P0 = 73,
+	AUD_EXTO_SP_CLK_P0 = 74,
+	AUD_EXTO_HDMI_ADAC_1_BCLK_P0 = 75,
+	AUD_EXTO_HDMI_ADAC_1_BCLK_P1 = 76,
+	AUD_EXTO_HDMI_ADAC_1_BCLK_P2 = 77,
+	AUD_HDMI_SP_CLK_P0 = 78,
+	AUD_HDMI_SP_CLK_P1 = 79,
+	HDMI_F128_LR_CLK = 80,
+	AUD_PCMO_BCLK_CLK = 81,
+
+	SDMMC1_CLK = 82,
+	USB_CLK_DIS = 83,
+	VE_BOOTROM_SRAM_CLK = 84,
+	H265_CLK = 85,
+	H264_ENC_CLK = 86,
+	DI_CLK = 87,
+	HDRX_VIN_CLK = 88,
+	HDRX_I2C0_CLK = 89,
+	HDRX_I2C1_CLK = 90,
+	RTC_CLK = 91,
+	IRRX_CLK = 92,
+	UART3_CLK = 93,
+	SB_UART_CLK = 94,
+	EFS_CLK = 95,
+	SB_DYNFIFO0_CLK = 96,
+	SB_DYNFIFO1_CLK = 97,
+	PWM_CLK = 98,
+	IRTX_CLK = 99,
+
+	MAX_GATE,
+};
+
+struct hc_clk_gate_desc {
+	const char *name;
+	uint32_t reg_addr;
+	uint8_t bit;
+	uint8_t valid;
+};
+
+void hc_clk_disable_all(void);
+void hc_clk_enable(enum CLOCK_GATE clock);
+void hc_clk_disable(enum CLOCK_GATE clock);
+int hc_clk_gate_get_desc(enum CLOCK_GATE gate, struct hc_clk_gate_desc *desc);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* _HC_CLK_GATE_H_ */

@@ -1,0 +1,457 @@
+/dts-v1/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include <uapi/hcuapi/pinpad.h>
+
+#define CONFIG_MEMORY_SIZE 0x0C000000
+
+#define CONFIG_FRAMEBUFFER_STATIC_MEM_SIZE (0)
+
+#define HCRTOS_SYSMEM_SIZE (CONFIG_MEMORY_SIZE)
+#define HCRTOS_SYSMEM_OFFSET (0)
+
+#if (CONFIG_MEMORY_SIZE == 0x04000000)
+#define HCRTOS_BOOTMEM_SIZE (0x1400000)
+#else
+#define HCRTOS_BOOTMEM_SIZE (0x2000000)
+#endif
+#define HCRTOS_BOOTMEM_OFFSET (((HCRTOS_SYSMEM_SIZE < 0xc000000 ? HCRTOS_SYSMEM_SIZE : 0xc000000) - HCRTOS_BOOTMEM_SIZE) & 0xffff0000)
+
+#define CONFIG_FRAMEBUFFER_STATIC_PHYS (HCRTOS_SYSMEM_OFFSET + HCRTOS_SYSMEM_SIZE)
+
+/{
+hcrtos {
+	#address-cells = <1>;
+	#size-cells = <1>;
+	memory-mapping {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		bootmem {
+			reg = <HCRTOS_BOOTMEM_OFFSET HCRTOS_BOOTMEM_SIZE>;
+		};
+
+		sysmem {
+			reg = <HCRTOS_SYSMEM_OFFSET HCRTOS_SYSMEM_SIZE>;
+		};
+	};
+
+	board {
+		label = "hc1600a@dbA3100v30";
+	};
+
+	scpu {
+		/*
+		 * 0 : 594M
+		 * 1 : 450M
+		 * 2 : 396M
+		 * 3 : 297M
+		 * 4 : 198M
+		 * 5 : 24M
+		 * 7 : SCPU dig pll clk
+		 */
+		clock = <7>;
+		scpu-dig-pll-clk = <800>;
+	};
+
+	mcpu {
+		/*
+		 * 0 : 594M
+		 * 1 : 396M
+		 * 2 : 297M
+		 * 3 : 198M
+		 * 4 : 900M
+		 * 5 : 1188M
+		 * 6 : 24M
+		 * 7 : CPU dig pll clk
+		 */
+		clock = <7>;
+		mcpu-dig-pll-clk = <900>;
+	};
+
+	standby {
+		ir = <28>;  	// key val
+		ddr-gpio = <PINPAD_L13 0>; // pinpad plarity
+	};
+
+
+	mmc {
+		hcrtos-compatible = "hichip,dw-mshc";
+		// compatible = "snps,dw-mshc";
+		reg = <0x1884C000 0x2000>;
+		card-detect-delay = <200>;
+		clock-frequency = <198000000>;
+		//clocks = <&mmcclk>, <&mmcclk>;
+		//clock-names = "biu", "ciu";
+		interrupts = <10>;
+
+		pinmux-active = <PINPAD_T00 57 PINPAD_T01 57 PINPAD_T02 57 PINPAD_T03 57 PINPAD_T04 57 PINPAD_T05 57 PINPAD_R04 0>;
+
+		status = "okay";
+	
+		// bus-width = <8>;
+		bus-width = <4>;
+		// bus-width = <1>;
+	
+		broken-cd;
+		cd-gpios = <PINPAD_R04 GPIO_ACTIVE_LOW>;
+		//non-removable;
+	   	clock-freq-min-max = <100000 50000000>;
+	
+		cap-sd-highspeed;
+		//sd-uhs-sdr12;
+		//sd-uhs-sdr25;
+		//sd-uhs-ddr50;
+		//sd-uhs-sdr50;
+		//sd-uhs-sdr104;
+	};
+
+
+
+	uart@0 {
+		pinmux-active = <PINPAD_T22 4 PINPAD_T23 4>;
+		devpath = "/dev/uart0";
+		status = "okay";
+	};
+
+	uart@1 {
+		devpath = "/dev/uart1";
+		status = "disabled";
+	};
+
+	uart@2 {
+		devpath = "/dev/uart2";
+		status = "disabled";
+	};
+
+	uart@3 {
+		devpath = "/dev/uart3";
+		status = "disabled";
+	};
+
+	i2c@0{
+		pinmux-active = <PINPAD_L17 1 PINPAD_L18 1>;
+		devpath = "/dev/i2c0";
+		baudrate = <115200>;
+		mode = "master";
+		status = "okay";
+	};
+
+	uart_dummy {
+		devpath = "/dev/uart_dummy";
+		status = "okay";
+	};
+
+	virtuart {
+		devpath = "/dev/virtuart";
+		status = "okay";
+	};
+
+	pok {
+		devpath = "/dev/pok";
+		status = "okay";
+	};
+
+	efuse {
+		devpath = "/dev/efuse";
+		status = "okay";
+	};
+	
+	stdio {
+		serial0 = "/hcrtos/uart@0";
+	};
+
+	boot-stdio {
+		serial0 = "/hcrtos/uart@0";
+	};
+
+	bluetooth {
+		devpath = "/dev/uart1";
+		status = "disabled";
+	};
+
+	irc {
+		pinmux-active = <PINPAD_L14 1>;
+		linux,rc-map-name = "rc-hcdemo";
+		status = "okay";
+	};
+
+	persistentmem {
+		mtdname = "persistentmem";
+		size = <32768>;
+		status = "okay";
+	};
+
+	sfspi {
+		pinmux-active = <PINPAD_T14 1 PINPAD_T15 1 PINPAD_T16 1 PINPAD_T17 1 PINPAD_T18 1 PINPAD_T19 1>;
+		sclk = <27000000>;
+		status = "okay";
+
+		spi_nor_flash {
+			spi-tx-bus-width = <1>;
+			spi-rx-bus-width = <1>;
+			reg = <0>;
+			status = "okay";
+			partitions {
+				part-num = <6>;
+
+				/* part0 is for entire norflash by default */
+
+				part1-label = "boot";
+				part1-reg = <0x0 0x7f000>;
+				part1-filename = "bootloader.bin";
+
+				part2-label = "individual";
+				part2-reg = <0x7f000 0x1000>;
+				part2-filename = "null";
+				part2-upgrade = <0>;
+
+				part3-label = "eromfs";
+				part3-reg = <0x80000 0x80000>;
+				part3-filename = "romfs.img";
+
+				part4-label = "firmware";
+				part4-reg = <0x100000 0x6E0000>;
+				part4-filename = "projector.uImage";
+
+				part5-label = "avp";
+				part5-reg = <0x7e0000 0x100000>;
+				part5-filename = "avp.uImage";
+
+				part6-label = "persistentmem";
+				part6-reg = <0x8e0000 0x20000>;
+				part6-filename = "persistentmem.bin";
+			};
+		};
+
+		spidev@0 {
+			devpath = "/dev/spidev0";
+			reg = <0>;
+			spi-max-frequency = <50000000>;
+			status = "okay";
+		};
+	};
+
+#if (CONFIG_DE4K_OUTPUT_SUPPORT == 1)
+#define CONFIG_FB0_REG 0xb883a000
+#define CONFIG_FB1_REG 0xb883a080
+#else
+#define CONFIG_FB0_REG 0xb8808000
+#define CONFIG_FB1_REG 0xb8808080
+#endif
+
+	fb0 {
+		bits_per_pixel = <32>;
+		xres = <1280>;
+		yres = <720>;
+		xres_virtual = <1280>;
+		yres_virtual = <720>;
+		xoffset = <0>;
+		yoffset = <0>;
+
+		scale = <1280 720 1920 1080>;
+
+		reg = <CONFIG_FB0_REG 0x1000>;
+		/*
+		 * frame buffer memory from:
+		 * system : malloc buffer from system heap
+		 * mmz0   : malloc buffer from mmz0
+		 * static : use CONFIG_FRAMEBUFFER_STATIC_PHYS and CONFIG_FRAMEBUFFER_STATIC_MEM_SIZE to allocate memory staticly.
+		 * none   : set buffer by user
+		 * default is system if the property is missing
+		 */
+		buffer-source = "system";
+		extra-buffer-size = <0x9CA000>;
+
+		buffer-phy-static = <CONFIG_FRAMEBUFFER_STATIC_PHYS CONFIG_FRAMEBUFFER_STATIC_MEM_SIZE>;
+		status = "okay";
+	};
+	
+	boot-fb0 {
+		bits_per_pixel = <32>;
+		xres = <1280>;
+		yres = <720>;
+		xres_virtual = <1280>;
+		yres_virtual = <720>;
+		xoffset = <0>;
+		yoffset = <0>;
+
+		scale = <1280 720 1920 1080>;
+
+		reg = <CONFIG_FB0_REG 0x1000>;
+		/*
+		 * frame buffer memory from:
+		 * system : malloc buffer from system heap
+		 * mmz0   : malloc buffer from mmz0
+		 * none   : set buffer by user
+		 * default is system if the property is missing
+		 */
+		buffer-source = "system";
+		extra-buffer-size = <0>;
+
+		status = "okay";
+	};
+
+	fb1 {
+		reg = <CONFIG_FB1_REG 0x1000>;
+		buffer-source = "none";
+		status = "disabled";
+	};
+
+	rotate {
+		/*
+		 * anticlockwise,
+		 * support 0/90/180/270 degree.
+		 */
+		rotate = <0>;
+
+		/*
+		* value is 0 or 1, support fliping may use more fb memory
+		* flip_support = 1, support fb fliped
+		*/
+		flip_support = <1>;
+
+		/*
+		 * value is 0 or 1
+		 * h_flip = 1 is horizontally fliped
+		 * v_flip = 1 is vertically fliped
+		 */
+		h_flip = <0>;
+		v_flip = <0>;
+
+		/*
+		* screen direction:
+		* 0: vertical screen
+		* 1: horizontal screen
+		*/
+		screen_dir = <0>;
+		/*
+		* only screen_dir = 1, rotate equal to 90 or 270 is valid.
+		* The coordinate origin is in the upper left corner of the horizontal screen.
+		*/
+		stretch_dx = <0>;
+		stretch_dy = <0>;
+
+		status = "okay";
+	};
+
+	usb0 {  // usb_host0 / usb_peripheral0
+		reg = <0x18844000 0x1000>;
+		interrupts = <53>,<52>;
+		interrupt-names = "mc","dma";
+		dr_mode = "host";  // host/peripheral
+		index_num = <0>;
+		ctrl_base = <0x18800000>;
+		status = "okay";
+	};
+
+	usb1 {  // usb_host1/ usb_peripheral1
+		reg = <0x18850000 0x1000>;
+		interrupts = <51>, <50>;
+		interrupt-names = "mc", "dma";
+		dr_mode = "host";
+		index_num = <1>;
+		ctrl_base = <0x18800000>;
+		status = "okay";
+	};
+	
+	ge: ge@18806000 {
+	    reg = <0xb8806000 0x2000>, <0xb8800000 0x1000>;
+	    interrupts = <4>; 
+	    cmdq_buf_size = <0x3c000>;
+	    status = "okay";
+    	}; 
+	dsc: dsc@0x18870000 {
+	     compatible = "hichip,dsc";
+	     reg = <0xb8834000 0x1000>;
+	     interrupts = <44>;
+	     status = "okay";
+	};
+	eth0 {
+		device_type = "network";
+		model = "HiChip TOE";
+		reg = <0x18828000 0x2000 0x18800000 0x4>;
+		interrupts = <14>;
+		rx-csum-enable = <0>;
+		tx-csum-enable = <0>;
+		phy-mode = "rmii";
+		phy-reversemii = <0>;
+		phy-handle = <&phy1>;
+
+		phy-reset-gpios = <PINPAD_T20 0>;
+		pinmux-active = <PINPAD_R00 6 PINPAD_R01 6 PINPAD_R02 6 PINPAD_R03 6 PINPAD_R04 6 PINPAD_R07 6 PINPAD_R08 6 PINPAD_R09 6 PINPAD_R10 6>;
+		status = "okay";
+
+		mdio {
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "okay";
+			phy1: ethernet-phy@1 {
+				reg = <1>;
+				device_type = "ethernet-phy";
+			};
+		};
+	};
+	
+	avpproxy {
+		status = "okay";
+		//input0 {
+        	//	slave-dev = "/dev/input/event0";
+        	//	master-dev = "/dev/input/event0";
+		//	status = "okay";
+		//};
+		stdio {
+        		slave-dev = "/dev/virtuart_proxy";
+        		master-dev = "/dev/virtuart";
+			status = "okay";
+		};
+		auddec {
+			slave-dev = "/dev/auddec";
+			status = "okay";
+		};
+		audsink {
+			slave-dev = "/dev/audsink";
+			status = "okay";
+		};
+		i2so {
+			slave-dev = "/dev/sndC0i2so";
+			status = "okay";
+		};
+		dis {
+			slave-dev = "/dev/dis";
+			status = "okay";
+		}; 
+		viddec {
+			slave-dev = "/dev/viddec";
+			status = "okay";
+		}; 
+		vidsink {
+			slave-dev = "/dev/vidsink";
+			status = "okay";
+		}; 
+		hdmi {
+			slave-dev = "/dev/hdmi";
+			status = "okay";
+		}; 
+		hdmi_rx {
+			slave-dev = "/dev/hdmi_rx";
+			status = "okay";
+		}; 
+		vindvp {
+			slave-dev = "/dev/viddvp";
+			status = "okay";
+		}; 
+		imgdec {
+			slave-dev = "/dev/imgdec";
+			status = "okay";
+		};
+		mmz {
+			slave-dev = "/dev/mmz";
+			status = "okay";
+		};
+		ZZd2C {
+			slave-dev = "/dev/ZZd2C";
+			status = "okay";
+		};
+	};
+};
+};

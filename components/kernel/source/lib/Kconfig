@@ -1,0 +1,89 @@
+menu "Libraries"
+
+config CONFIG_LIB_FDT
+	bool "Enable the FDT library (RO)"
+	default y
+
+config CONFIG_LIB_CONSOLE
+	bool "Console commandline support"
+	default y
+
+menuconfig CONFIG_LIB_ELOG
+	bool "Easylogger support"
+	default y
+
+if CONFIG_LIB_ELOG
+source "easylogger/Kconfig"
+endif
+
+config CONFIG_LIB_CRC
+	bool "CRC support"
+	default n
+
+config CONFIG_LIB_LZMA
+	bool "LZMA decompress support"
+	default n
+
+config CONFIG_LIB_GZIP
+	bool "GZIP decompress support"
+	select BR2_PACKAGE_ZLIB
+	default n
+
+config CONFIG_LIB_HPNGDEC
+	bool "PNG decode support"
+	select CONFIG_DRV_HCPNG
+	default n
+
+config CONFIG_LIB_RSA
+	bool "RSA support"
+	default n
+
+source "libc/Kconfig"
+
+menuconfig CONFIG_LIB_MODULES
+	bool "Enable loadable module support"
+	default n
+	option modules
+
+if CONFIG_LIB_MODULES
+	choice
+	       prompt "Loadable module compress algo"
+	       default BR2_HMODULE_COMPRESS_LZMA
+	config BR2_HMODULE_COMPRESS_GZIP
+	       bool "gzip"
+	       select CONFIG_LIB_GZIP
+	config BR2_HMODULE_COMPRESS_LZMA
+	       bool "lzma"
+	       select CONFIG_LIB_LZMA
+	config BR2_HMODULE_COMPRESS_LZO1X
+	       bool "lzo1x"
+	       select BR2_PACKAGE_LIBLZO
+	       select BR2_PACKAGE_HOST_LZO1X
+
+	config BR2_HMODULE_COMPRESS_NONE
+	       bool "none"
+
+	endchoice
+
+	config BR2_HMODULE_COMPRESS_ALGO
+	string
+	default "gzip" if BR2_HMODULE_COMPRESS_GZIP
+	default "lzma" if BR2_HMODULE_COMPRESS_LZMA
+	default "lzo1x" if BR2_HMODULE_COMPRESS_LZO1X
+	default "none" if BR2_HMODULE_COMPRESS_NONE
+
+	config CONFIG_LIB_MODULES_CPP_SUPPORT
+		bool "C++ support for loadable modules"
+		default n
+		---help---
+			Enable C++ support for dynamically loadable modules.
+			This includes support for:
+			- C++ static constructors (.init_array)
+			- C++ static destructors (.fini_array)
+
+			When enabled, C++ global objects in modules will be
+			properly initialized and destroyed during module load/unload.
+endif
+
+endmenu
+

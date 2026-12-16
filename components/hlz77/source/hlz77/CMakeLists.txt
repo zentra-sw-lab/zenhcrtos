@@ -1,0 +1,18 @@
+file(GLOB SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp")
+
+set(CMAKE_INSTALL_RPATH "$ORIGIN")
+set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
+set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
+
+set(CMAKE_FIND_LIBRARY_SUFFIXES .a)
+find_package(ZLIB REQUIRED)
+
+add_executable(hlz77 ${SOURCE})
+
+target_include_directories(hlz77 PRIVATE
+	"${ZLIB_INCLUDE_DIR}"
+)
+
+target_link_libraries(hlz77 PRIVATE ZLIB::ZLIB)
+
+install(TARGETS hlz77 RUNTIME DESTINATION usr/bin)

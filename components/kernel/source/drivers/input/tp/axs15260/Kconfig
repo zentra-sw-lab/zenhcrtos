@@ -1,0 +1,16 @@
+#
+# AXS Touchscreen driver configuration
+#
+
+config CONFIG_HC_AXS15260_AUTO_UPGRADE_EN
+    bool "axx touchscreen auto upgrade"
+    default n
+
+config CONFIG_HC_AXS15260_GETDATA_IN_INTERRUPT
+    bool "axx touchscreen get data in interrupt"
+    default y
+
+config CONFIG_HC_AXS15260_MAX_TOUCH_NUMBER
+    int "axx touchscreen max touch number"
+    range 1 5
+    default 2

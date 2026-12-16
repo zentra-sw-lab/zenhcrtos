@@ -1,0 +1,10 @@
+[
+    {
+        "Name"                  : "SAMGR",
+        "License"               : "Apache License Version 2.0",
+        "License File"          : "LICENSE",
+        "Version Number"        : "8716ddd272f67e56d97d4a78c509702aae42823f",
+        "Upstream URL"          : "https://gitee.com/openharmony/systemabilitymgr_samgr_lite",
+        "Description"           : "一种服务管理机制，用于实现不同服务之间的通信和调用。通过samgr，我们可以在系统中注册和管理各种服务，并通过接口进行服务的调用，从而实现模块之间的解耦和高效的通信"
+    }
+]

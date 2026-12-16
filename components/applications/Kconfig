@@ -1,0 +1,91 @@
+menu "Applications Configuration"
+
+config CONFIG_APPS_NAME
+	string
+	default "avp" if BR2_PACKAGE_APPS_AVP && !CONFIG_DRV_AMPRPC_MASTER
+	default "wmnt" if BR2_PACKAGE_APPS_WMNT
+	default "hcrtosapp" if BR2_PACKAGE_APPS_AVP && CONFIG_DRV_AMPRPC_MASTER
+	default "hcboot" if BR2_PACKAGE_APPS_BOOTLOADER
+	default "hcboot" if BR2_PACKAGE_APPS_MINIBOOT
+	default "hdmiswitch" if BR2_PACKAGE_APPS_HDMISWITCH
+	default "projector" if BR2_PACKAGE_APPS_PROJECTOR
+	default "hcscreen" if BR2_PACKAGE_APPS_HCSCREEN
+	default "spinandwr" if BR2_PACKAGE_APPS_SPINANDWR
+	default "b2bupdater" if BR2_PACKAGE_APPS_B2BUPDATER
+	default "hcusbcast" if BR2_PACKAGE_APPS_HCUSBCAST
+	default "boardtest" if BR2_PACKAGE_APPS_BOARDTEST
+	default "hcscreenhybrid" if BR2_PACKAGE_APPS_HCSCREENHYBRID
+	default "hctinyplayer" if BR2_PACKAGE_APPS_HCTINYPLAYER
+	default "hcauth" if BR2_PACKAGE_APPS_HCAUTH
+	default "hcusb2iic" if BR2_PACKAGE_APPS_HCUSB2IIC
+	default "projector" if BR2_PACKAGE_APPS_HSTUDIO_PROJECTOR
+	default "hcscreen" if BR2_PACKAGE_APPS_HSTUDIO_HCSCREEN
+	default "hcsubscreen" if BR2_PACKAGE_APPS_HCSUBSCREEN
+	default "hcscreen-c8" if BR2_PACKAGE_APPS_HCSCREEN_C8
+	default "hcdualscreen" if BR2_PACKAGE_APPS_DUALSCREEN
+	default "btmusic" if BR2_PACKAGE_APPS_HSTUDIO_BTMUSIC
+	default "cpmp5" if BR2_PACKAGE_APPS_HSTUDIO_CPMP5
+	default "hcarmp5-c12" if BR2_PACKAGE_APPS_HSTUDIO_HCARMP5-c12
+	default "hcarpnd-c9" if BR2_PACKAGE_APPS_HSTUDIO_HCARPND_C9
+	default "hcrpmp5-c10" if BR2_PACKAGE_APPS_HSTUDIO_HCRPMP5_C10
+	default "hccardash" if BR2_PACKAGE_APPS_HSTUDIO_HCARDASH
+	default "sorting" if BR2_PACKAGE_APPS_HSTUDIO_SORTING
+	default "loadboard" if BR2_PACKAGE_APPS_HSTUDIO_LOADBOARD
+	default "hcauth-verify" if BR2_PACKAGE_APPS_HCAUTH_VERIFY
+	default "hclinkapp" if BR2_PACKAGE_APPS_HCLINK
+	default "hcrtosapp"
+	
+config CONFIG_APP_HOSTNAME
+	string "hostname"
+	default "hichip"
+
+config CONFIG_APP_TIMEZONE
+	string "timezone"
+	default "GMT-8"
+
+config CONFIG_APP_LOG_LEVEL
+	int "log level 0-5"
+	default "5"
+
+menu "Application Selection"
+
+comment "Please select only ONE application!"
+comment "Select multi-applications will cause un-expected result!"
+
+source "apps-avp/Kconfig"
+source "apps-wmnt/Kconfig"
+source "apps-bootloader/Kconfig"
+source "apps-miniboot/Kconfig"
+source "apps-hdmiswitch/Kconfig"
+source "apps-projector/Kconfig"
+source "apps-hcscreen/Kconfig"
+source "apps-spinandwr/Kconfig"
+source "apps-b2bupdater/Kconfig"
+source "apps-kidev/Kconfig"
+source "apps-hcusbcast/Kconfig"
+source "apps-xbmp5/Kconfig"
+source "apps-boardtest/Kconfig"
+source "apps-hcscreenhybrid/Kconfig"
+source "apps-cubemp5/Kconfig"
+source "apps-hctinyplayer/Kconfig"
+source "apps-hcusbcast-c8/Kconfig"
+source "apps-hcauth/Kconfig"
+source "apps-usb2iic/Kconfig"
+source "apps-hstudio-projector/Kconfig"
+source "apps-hstudio-hcscreen/Kconfig"
+source "apps-subscreen/Kconfig"
+source "apps-hcscreen-c8/Kconfig"
+source "apps-hstudio-btmusic/Kconfig"
+source "apps-hstudio-cpmp5/Kconfig"
+source "apps-hstudio-hcarmp5-c12/Kconfig"
+source "apps-hstudio-hcarpnd-c9/Kconfig"
+source "apps-hstudio-hcrpmp5-c10/Kconfig"
+source "apps-hstudio-hcardash/Kconfig"
+source "apps-hstudio-sorting/Kconfig"
+source "apps-hstudio-loadboard/Kconfig"
+source "apps-dualscreen/Kconfig"
+source "apps-hstudio-multidis/Kconfig"
+source "apps-hcauth-verify/Kconfig"
+source "apps-hclink/Kconfig"
+endmenu
+endmenu

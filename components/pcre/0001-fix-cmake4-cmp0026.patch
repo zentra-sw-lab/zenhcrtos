@@ -1,0 +1,72 @@
+Fix build with CMake >= 4.0
+
+CMake 4.0 removed the OLD behavior of policy CMP0026 (disallowed reads of
+the LOCATION target property), so the unconditional
+
+  CMAKE_POLICY(SET CMP0026 OLD)
+
+in the top-level CMakeLists.txt now aborts configuration with:
+
+  CMake Error at CMakeLists.txt:80 (CMAKE_POLICY):
+    Policy CMP0026 may not be set to OLD behavior because this version of
+    CMake no longer supports it.
+
+Remove the policy setting and make the three LOCATION reads work with the
+NEW behavior:
+
+- the dftables custom command now uses a $<TARGET_FILE:dftables>
+  generator expression instead of GET_TARGET_PROPERTY(... LOCATION),
+- the DEBUG_LOCATION reads used for the test scripts are only done on
+  CMake < 4.0 (the SDK builds with PCRE_BUILD_TESTS=OFF and
+  PCRE_BUILD_PCREGREP=OFF anyway).
+
+Works unchanged with CMake 3.x.
+---
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -73,11 +73,12 @@
+ 
+ PROJECT(PCRE C CXX)
+ 
+-# Increased minimum to 2.8.5 to support GNUInstallDirs. Set policy
+-# CMP0026 to avoid warnings for the use of LOCATION in GET_TARGET_PROPERTY.
++# Increased minimum to 2.8.5 to support GNUInstallDirs. Do not set policy
++# CMP0026 to OLD here: CMake >= 4.0 removed the OLD behavior and fails to
++# configure when it is requested. The uses of the LOCATION target property
++# below have been updated to work with the NEW behavior.
+ 
+ CMAKE_MINIMUM_REQUIRED(VERSION 2.8.5)
+-CMAKE_POLICY(SET CMP0026 OLD)
+ 
+ # For FindReadline.cmake. This was changed to allow setting CMAKE_MODULE_PATH
+ # on the command line.
+@@ -485,12 +486,10 @@
+ IF(PCRE_REBUILD_CHARTABLES)
+   ADD_EXECUTABLE(dftables dftables.c)
+ 
+-  GET_TARGET_PROPERTY(DFTABLES_EXE dftables LOCATION)
+-
+   ADD_CUSTOM_COMMAND(
+     COMMENT "Generating character tables (pcre_chartables.c) for current locale"
+     DEPENDS dftables
+-    COMMAND ${DFTABLES_EXE}
++    COMMAND $<TARGET_FILE:dftables>
+     ARGS        ${PROJECT_BINARY_DIR}/pcre_chartables.c
+     OUTPUT      ${PROJECT_BINARY_DIR}/pcre_chartables.c
+   )
+@@ -836,11 +835,13 @@
+ 
+   # exes in Debug location tested by the RunTest shell script
+   # via "make test"
+-  IF(PCRE_BUILD_PCREGREP)
++  IF(PCRE_BUILD_PCREGREP AND CMAKE_VERSION VERSION_LESS 4.0)
+     GET_TARGET_PROPERTY(PCREGREP_EXE pcregrep DEBUG_LOCATION)
+   ENDIF(PCRE_BUILD_PCREGREP)
+ 
+-  GET_TARGET_PROPERTY(PCRETEST_EXE pcretest DEBUG_LOCATION)
++  IF(CMAKE_VERSION VERSION_LESS 4.0)
++    GET_TARGET_PROPERTY(PCRETEST_EXE pcretest DEBUG_LOCATION)
++  ENDIF()
+ 
+ # =================================================
+   # Write out a CTest configuration file

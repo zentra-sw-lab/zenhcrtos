@@ -1,0 +1,85 @@
+
+src := $(obj)
+srctree ?= ./
+
+PHONY := __build
+__build:
+
+build := -f $(BR2_BUILD) obj
+
+targets :=
+
+kbuild-dir := $(if $(filter /%,$(src)),$(src),$(srctree)/$(src))
+kbuild-file := $(kbuild-dir)/Makefile
+
+src := $(kbuild-dir)
+
+include $(BR2_AUTOCONF)
+-include $(BR2_PKG_AUTOCONF)
+include $(kbuild-file)
+include $(BR2_RULES)
+
+# extract directories from obj-y
+__subdir-y	:= $(patsubst %/,%,$(filter %/, $(obj-y)))
+subdir-y	+= $(__subdir-y)
+
+# built-in.o to be linked with upper directory
+build-obj-y	:= $(patsubst %, %/built-in.o, $(subdir-y))
+
+objs		:= $(filter %.o,$(obj-y))
+
+# Support multiple object files, each with its own -y variable
+# For each object file (e.g., uart.o), check if there's a corresponding -y variable (e.g., uart-y)
+# Example: if obj-y contains uart.o and vdev.o, and uart-y = uart_extra.o, vdev-y = vdev_extra.o,
+# then objs-y will contain uart_extra.o vdev_extra.o
+objs-y		:=
+$(foreach obj,$(objs),$(eval objs-y += $($(patsubst %.o,%,$(obj))-y)))
+ifeq ($(objs-y),)
+ifeq ($(build-obj-y),)
+objs-y		+= .built-in-dummy.o
+endif
+endif
+
+# Add subdir path
+build-obj-y	:= $(addprefix $(obj)/,$(build-obj-y))
+objs		:= $(addprefix $(obj)/,$(objs))
+subdir-y	:= $(addprefix $(obj)/,$(subdir-y))
+
+objs-y		:= $(addprefix $(obj)/,$(objs-y))
+
+_dummy := $(shell [ -d $(obj) ] || mkdir -p $(obj))
+
+__build: $(obj)/built-in.o
+	@:
+
+# create built-in.o
+$(obj)/built-in.o: $(subdir-y) $(objs-y)
+ifeq ($(HMODULE),ON)
+	$(Q)$(LD) $(ldflags-y) $(hmodule_ldflags) -r -o $@ $(objs-y) $(build-obj-y)
+else
+	$(Q)$(LD) -EL -r -o $@ $(objs-y) $(build-obj-y)
+endif
+
+$(obj)/.built-in-dummy.c:
+	touch $@
+
+# Descending
+$(subdir-y):
+	$(Q)$(MAKE) $(build)=$@
+
+targets += $(objs-y)
+targets := $(wildcard $(sort $(targets)))
+d_files := $(wildcard $(foreach f,$(targets),$(dir $(f)).$(notdir $(f)).d))
+
+ifneq ($(d_files),)
+  include $(d_files)
+endif
+
+PHONY += $(subdir-y)
+
+# Add FORCE to the prequisites of a target to force it to be always rebuilt.
+PHONY += FORCE
+
+FORCE:
+
+.PHONY: $(PHONY)

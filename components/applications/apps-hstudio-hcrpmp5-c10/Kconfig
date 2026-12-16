@@ -1,0 +1,24 @@
+menuconfig BR2_PACKAGE_APPS_HSTUDIO_HCRPMP5_C10
+	bool "hstudio hcrtp mp5"
+	select CONFIG_FREERTOS_CPP_SUPPORT
+	select BR2_PACKAGE_HSVC_SCENE_LOCAL_MP
+	select BR2_PACKAGE_HSVC_SCENE_SYS_PROP_MGR
+
+if BR2_PACKAGE_APPS_HSTUDIO_HCRPMP5_C10
+
+choice
+	prompt "hstudio project UI select"
+	default BR2_PACKAGE_CPMP5_FULL
+
+config BR2_PACKAGE_CPMP5_FULL
+	bool "CPMP5 Full"
+
+config BR2_PACKAGE_CPMP5_LITE
+	bool "CPMP5 Lite"
+
+config BR2_PACKAGE_CPMP5_CARPLAY
+	bool "CPMP5 CarPlay"
+
+endchoice
+
+endif

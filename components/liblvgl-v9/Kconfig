@@ -1,0 +1,20 @@
+menuconfig BR2_PACKAGE_LIBLVGL_V9
+	bool "liblvgl-v9"
+	default n
+	help
+	  LVGL v9.4.0 library
+
+if BR2_PACKAGE_LIBLVGL_V9
+
+
+config BR2_PACKAGE_LIBLVGL_V9_CONFIG
+	string "liblvgl-v9 configuration file"
+	default "$(TOPDIR)/board/common/lvgl-configs/liblvgl_32bit_v9.config"
+	help
+	  Path to the liblvgl-v9 configuration file.
+
+	  If you wish to use your own modified liblvgl-v9 configuration
+	  file specify the config file location with this option.
+
+endif
+

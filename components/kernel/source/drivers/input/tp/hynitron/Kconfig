@@ -1,0 +1,35 @@
+config CONFIG_HC_HYNITRON_GETDATA_IN_INTERRUPT
+    bool "hynitron touchescreen get data in interrupt"
+    default y
+
+config CONFIG_HC_HYNITRON_CST66XX
+	bool "36xx 35xx 66xx 68xx 148e"
+	default n
+
+config CONFIG_HC_HYNITRON_CST3240
+	bool "3240"
+	default n
+
+config CONFIG_HC_HYNITRON_CST92XX
+	bool "9217 9220"
+	default n
+
+config CONFIG_HC_HYNITRON_CST3XX
+	bool "340 348 328 128 140 148"
+	default n
+
+config CONFIG_HC_HYNITRON_CST7XX
+	bool "726 826 836u"
+	default n
+
+config CONFIG_HC_HYNITRON_CST8XXT
+	bool "816t 816d 820 08c"
+	default n
+
+config CONFIG_HC_HYNITRON_CST226SE
+	bool "226se 8922"
+	default n
+
+config CONFIG_HC_HYNITRON_CST36XXES
+	bool "154es 3654es 3640es"
+	default n

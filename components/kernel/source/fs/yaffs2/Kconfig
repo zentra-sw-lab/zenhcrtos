@@ -1,0 +1,12 @@
+menuconfig CONFIG_FS_YAFFS2
+	bool "yaffs2 file system"
+	default n
+	depends on !CONFIG_DISABLE_MOUNTPOINT
+	---help---
+		Enable Yaffs2 filesystem support
+
+if CONFIG_FS_YAFFS2
+config CONFIG_FS_YAFFS2_WRITE_WITH_VERIFY
+	bool "enable data verify after write"
+	default n
+endif

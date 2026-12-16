@@ -1,0 +1,17 @@
+menuconfig BR2_PACKAGE_PTHREAD
+	bool "pthread"
+	default y
+
+if BR2_PACKAGE_PTHREAD
+config CONFIG_FREERTOS_CPP11_SUPPORT
+	bool "freeRTOS c++11 support"
+	select CONFIG_FREERTOS_CPP_SUPPORT
+	default n
+	help
+	  e.g. std::thread
+	  e.g. std::mutex
+	  e.g. std::queue
+	  e.g. std::condition_variable
+	  e.g. std::condition_variable_any
+	  e.g. std::chrono
+endif

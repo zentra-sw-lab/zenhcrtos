@@ -1,0 +1,38 @@
+menuconfig BR2_PACKAGE_APPS_HSTUDIO_HCARPND_C9
+	bool "hstudio hicarpnd-c9"
+	select CONFIG_FREERTOS_CPP_SUPPORT
+
+if BR2_PACKAGE_APPS_HSTUDIO_HCARPND_C9
+
+config BR2_PACKAGE_APP_WATCHDOG_DISABLE
+	bool "Disable application watchdog"
+	default n
+	help
+		Disable watchdog in App
+
+config BR2_PACKAGE_APP_TOUCHTONE
+	bool "open touch tone"
+	select BR2_PACKAGE_HSVC_AUDIODEC
+	default n
+	help 
+		Open touch tone
+
+config BR2_PACKAGE_APP_ENABLE_STARTLOGO
+	bool "Enable start logo"
+	default n
+	help
+		Enable start logo
+
+config BR2_PACKAGE_APP_ENABLE_USBMIRROR
+	bool "Enable usbmirror"
+	select BR2_PACKAGE_HSVC_CAST_USBMIRROR
+	default y
+	help
+		Enable usbmirror
+
+config BR2_PACKAGE_APP_ENABLE_USBCAR
+	bool "Enable carplay usbmirror and auto usbmirror"
+	default y
+	help
+		Enable usbcar
+endif

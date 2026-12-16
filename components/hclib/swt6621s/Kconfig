@@ -1,0 +1,23 @@
+config BR2_PACKAGE_SWT6621S
+	bool "swt6621s wifi"
+	depends on CONFIG_NET
+	select CONFIG_DRV_LNXDRIVER
+	select CONFIG_DRV_SOFTIRQ
+	default n
+
+if BR2_PACKAGE_SWT6621S
+
+choice
+	prompt "SWT6621S interface"
+	default BR2_PACKAGE_SWT6621S_USB
+	depends on BR2_PACKAGE_SWT6621S
+
+config BR2_PACKAGE_SWT6621S_SDIO
+	bool "swt6621s SDIO wifi"
+
+config BR2_PACKAGE_SWT6621S_USB
+	bool "swt6621s USB wifi"
+
+endchoice
+
+endif

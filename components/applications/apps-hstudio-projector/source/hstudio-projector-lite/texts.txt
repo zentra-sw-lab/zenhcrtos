@@ -1,0 +1,582 @@
+Return
+返回
+USB Plug In
+U盘插入
+USB Plug Out
+U盘拔出
+Play
+播放
+Source
+信号源
+Network
+网络
+Multimedia
+多媒体
+Wireless Screen
+无线同屏
+Setting 
+设置
+Back 
+返回
+Movie
+电影
+Music
+音乐
+Wired Screen 
+有线同屏
+Photo
+照片
+Ebook
+电子书
+Zoom+
+放大
+Zoom-
+缩小
+Reset 
+重置
+Mode 
+模式
+Image 
+图像
+Contrast 
+对比度
+Brightness 
+亮度
+Color 
+颜色
+Sharpness 
+清晰度
+Color Temp 
+色温
+Sound 
+声音
+Treble 
+高音
+Bass 
+低音
+Balance 
+平衡
+Language 
+语言
+Enter 
+确定
+Menu 
+菜单
+Output 
+输出
+Speaker
+扬声器
+Digital 
+数字
+Raw
+源码
+Standard 
+标准
+Sports 
+运动
+User 
+用户
+Dynamic 
+动态
+Mild 
+温和
+Cold 
+冷色温
+Warm 
+暖色温
+Option
+选项
+Flip
+投影模式
+Front Table
+桌上正投
+Front Ceiling
+吊装正投
+Back Table
+桌上背投
+Back Ceiling
+吊装背投
+Factory Reset
+恢复出厂设置
+USB Upgrade
+USB升级
+Auto Sleep
+自动休眠
+Off
+关
+m
+分钟
+OSD Timer
+菜单显示时间
+s
+秒
+Window Zoom
+视窗缩放
+Version Info
+版本信息
+Normal
+普通
+Rock
+摇滚
+Pop
+流行
+Jazz
+爵士
+Classic
+经典
+Vocal
+人声
+Customer
+用户
+On
+开
+Move
+移动
+Home
+主页
+Please scan the code of Android device to install software
+请扫描下方二维码
+Please plug in android or apple device!
+请插入安卓或者苹果设备
+Search
+搜索
+Add Net
+添加网络
+No wifi was detected
+检测到无可用WiFi
+Detect available WIFI
+检测可用WiFi中
+Saved Wi-Fi
+已保存Wi-Fi
+Nearby Wi-Fi
+附近的Wi-Fi
+Cancel
+取消
+Connect
+连接
+Pause
+暂停
+FF
+快进
+FB
+快退
+Prev
+上一个
+Next
+下一个
+Stop
+停止
+Round
+列表循环
+Single
+单一播放
+Info
+信息
+List
+播放列表
+SF
+慢放
+STEP
+步进
+Auto
+自动
+resolution
+分辨率
+Audio
+音轨
+Subtitle
+字幕
+Size
+大小
+Close
+关闭屏幕
+Mute
+静音
+Album
+专辑
+Artist
+艺术家
+Exit
+退出
+Right
+顺时针
+Left
+逆时针
+On
+打开音乐
+resource
+资源
+No special effects
+无特效
+Date
+日期
+Time
+时间
+Up
+上一页
+Down
+下一页
+Signal Strength
+信号强度
+Security
+安全
+Password
+密码
+Show password
+显示密码
+Safety
+安全
+Keystone
+梯形校正
+Output Mode
+输出模式
+Digital Output
+数字输出
+Audio
+音轨
+Stereo
+立体声
+Left Channel
+左声道
+Right Channel
+右声道
+Mixed Mono
+混合单声道
+Volume
+音量
+List Play
+顺序播放
+Single Repeat
+单一循环
+Original Image
+原图
+Clip
+裁剪
+Full screen
+全屏
+BT 
+蓝牙
+Bluetooth Speaker Name
+蓝牙音箱名称
+Bluetooth Speaker Mode
+蓝牙音箱模式
+Bluetooth Speaker Set
+蓝牙音箱设置
+Search Bluetooth
+搜索蓝牙
+Device
+设备
+AV
+视频
+NO SIGNAL
+无信号
+HDMI
+高清
+Please plug in android or apple device!
+请插入苹果或者安卓设备!
+Please scan the code of Android device to install software
+安卓设备请扫码安装软件
+Flip
+翻页
+Region
+地区
+Quality
+画质
+Search Sort By
+搜索排序依据
+United States
+美国
+Hong Kong
+香港
+Taiwan
+台湾
+Japan
+日本
+Relevance
+相关程度
+Upload Date
+上传日期
+View Count
+观看次数
+Rating
+评分
+Title
+标题
+Off
+关闭音乐
+Shutters
+百叶窗
+Brush
+飞入
+Slide
+滑动
+Mosaic
+马赛克
+Fade
+淡入
+Random
+随机
+Crop
+裁剪
+Unsupport Subtitle Type
+字幕类型不支持
+Audio Track Unsupport
+音频轨道不支持
+Connecting
+连接中
+Delete
+删除
+Network Mode
+网络模式
+Disconnect
+断开
+IP Address
+IP地址
+Frequency
+频率
+Encryption Type
+加密类型
+Searching...
+搜索中...
+My Device
+我的设备
+Other Device
+其他设备
+Connected
+已连接
+Unconnected
+未连接
+Ignore
+忽略
+WiFi is scanning ...
+WiFi正在扫描 ...
+Miracast is obtaining IP (%d) ...
+Miracast 获取IP中 (%d) ...
+Aircast is playing music
+苹果同屏播放音乐
+WiFi is connecting ...
+WiFi连接中 ...
+Miracast is connecting ...
+Miracast 连接中 ...
+Unmute
+解除静音
+OSD Language
+OSD语言
+Wifi detecting ...
+Wifi检测中 ...
+Wifi detect fail !
+Wifi检测失败！
+Please input password !
+请输入密码！
+The password should be 8-16 characters long !
+密码长度应该为8-16位！
+Speed
+倍速
+Prev
+上一部
+Next
+下一部
+Photo Unsupport
+照片格式不支持
+Video Unsupport
+视频格式不支持
+Password Error!
+密码错误！
+Video link error
+链接获取失败
+Video link error, play next
+链接获取失败，播放下一个节目
+Video link error, play prev
+链接获取失败，播放上一个节目
+Video play fail
+播放失败
+The first video
+第一个视频
+The last video
+最后一个视频
+Video play fail, play next
+播放失败，播放下一个节目
+视频信息获取失败，按下OK键重试
+Video info acquisition failed, press ok to retry
+Video info acquisition failed, retry again
+视频信息获取失败，请重试
+Connect fail! Please reboot or reconnect the phone
+连接错误，请重连或者重启手机
+USB disk read error occurred, please re-plug
+USB读取错误，请重新插拔
+No history
+暂无历史记录
+WiFi not connecting!
+WiFi未连接！
+WiFi not turned on!
+WiFi未打开！
+Video format not support!
+视频格式不支持！
+Audio format not support!
+音频格式不支持！
+Media(container) not support!
+媒体容器不支持！
+Playback Error (Code: %s)
+播放出错 (错误码: %s)
+Playback Error, try again (Code: %s)
+播放出错，请重试 (错误码: %s)
+Close
+关闭
+Copyright limited
+版权受限
+YouTube connecting ...
+YouTube 正在连接中 ...
+Your phone have connected!
+你的手机已经连接！
+音箱名称:
+Speaker Name:
+连接超时
+Connect Timeout
+Yes
+确定
+No
+取消
+Enter standby?
+进入休眠?
+upgrade?
+升级?
+The network name cannot be empty!
+网络名称不能为空！
+please enter password
+请输入密码
+Please enter network name
+请输入网络名称
+IP address acquisition failed
+ IP地址获取失败
+Wi-Fi does not exist
+Wi-Fi不存在
+Re-enter the password?
+是否重新输入密码?
+Software Upgrade
+软件升级
+Upgrading please do not power off
+正在升级，请勿断电
+Download...
+下载中...
+Upgrade...
+升级中...
+Please Insert USB!
+请插入USB！
+Please Provide The Upgrade File!
+请提供升级文件！
+load file err!
+载入文件错误！
+crc err!
+校验错误！
+version err!
+版本错误！
+ upgrade product number err!
+升级软件产品型号错误！
+decompress err!
+解压缩错误！
+upgrade err!
+升级错误！
+Network Error!
+网络错误！
+USB upgrade, reading ...
+USB升级，读取中
+Network upgrade, downloading ...
+网络升级，下载中
+Open USB upgraded file fail!
+打开升级文件失败！
+Upgraded file too large!
+升级文件太大！
+Read USB upgraded file error!
+读取升级文件错
+HTTP server bad!
+HTTP服务器有错！
+ids_user_download_interrupt!
+取消升级！
+Board product ID mismatch!
+升级产品型号不匹配！
+Software version is new, do not need upgrade!
+已经是最新软件，无需升级
+Upgraded firmware is corrupted or illgal!
+升级固件被破坏！
+Decompress upgraded firmware fail!
+解压升级固件失败！
+Burning flash, DO NOT power off!
+Flash烧写中，不要断电！
+Upgrade successful, Plugout U-disk, then reboot ...
+升级成功，请拔出U盘，重启
+ Upgrade successful, reboot now ...
+升级成功，正在重启
+Flash burn fail, reboot now ...
+Flash烧写失败，正在重启
+SD Plug In
+SD卡插入
+SD Plug Out
+SD卡拔出
+No WiFi device
+无wifi设备
+Failed to open file!
+打开文件失败！
+Network Upgrade
+网络升级
+The preview video cannot be played
+预告视频无法播放
+The preview video cannot be played, play prev
+预告视频无法播放，播放上一个节目
+The preview video cannot be played, play next
+预告视频无法播放，播放下一个节目
+Fill
+填充
+Fit
+适应
+Stretch
+拉伸
+Center
+居中
+GRID1
+宫格1
+GRID2
+宫格2
+GRID3
+宫格3
+GRID4
+宫格4
+GRID9
+宫格9
+Unsupport File
+文件不支持
+Factory Set
+工厂设置
+Full Color Display
+全屏色彩显示
+Enable PQ
+PQ开关
+Dynamic Contrast
+动态对比度
+CVBS AEF
+CVBS AEF
+HW Info
+硬件信息
+CVBS Training
+CVBS校正
+CVBS training OK
+CVBS 校正成功
+CVBS training failed
+CVBS 校正失败
+CVBS running
+CVBS运行中
+Exit HDMI in first
+先退出HDMI in
+Exit player first
+先退出播放
+4-pont keystone  manual
+4点梯形校正   手动
+Keystone Yaw
+左右梯形(偏航角)
+Keystone pitch
+上下梯形(俯冲角)
+Keystone roll
+旋转
+OK(Reset)
+OK(重置)
+Due to system limitations on mobile phones, please unlock your phone and use mirrored screen mirroring
+由于手机系统限制，请解锁手机后使用镜像投屏

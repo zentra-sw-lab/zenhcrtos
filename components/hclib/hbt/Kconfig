@@ -1,0 +1,67 @@
+menuconfig BR2_PACKAGE_HBT
+	bool "Bluetooth Stack"
+	depends on CONFIG_FREERTOS_CPP11_SUPPORT
+	depends on CONFIG_EVENT_FD
+	default n
+
+if BR2_PACKAGE_HBT
+
+config BR2_PACKAGE_HBT_BCM
+	bool "Enable Broadcom Bluetooth support"
+	default n
+	help
+	  Enable support for Broadcom Bluetooth chipsets.
+
+config BR2_PACKAGE_HBT_HCI_MCT
+	bool "Use MCT HCI transport"
+	default n
+	help
+	  Use MCT (Multi-Channel Transport) for HCI communication
+	  instead of the default H4 transport.
+
+config BR2_PACKAGE_HBT_TEST
+	bool "Build test executables"
+	default y
+	help
+	  Build the test executables (bdt and bdtest) for debugging
+	  and testing the Bluetooth stack.
+
+menu "Bluetooth Vendor Support"
+	depends on BR2_PACKAGE_HBT
+
+config BR2_PACKAGE_HBT_VENDOR_RTK8723
+	bool "Realtek RTK8723"
+	default n
+	help
+	  Build librtk_vendor.a for Realtek RTK8723 Bluetooth chipset.
+	  Can be enabled together with other vendor build options.
+
+config BR2_PACKAGE_HBT_VENDOR_RTK8733BU
+	bool "Realtek RTK8733BU"
+	default n
+	help
+	  Build librtk_vendor.a for Realtek RTK8733BU Bluetooth chipset.
+
+config BR2_PACKAGE_HBT_VENDOR_AP6210
+	bool "Broadcom AP6210"
+	default n
+	help
+	  Build librtk_vendor.a for Broadcom AP6210 Bluetooth chipset.
+
+config BR2_PACKAGE_HBT_VENDOR_MTK6622
+	bool "MediaTek MTK6622"
+	default n
+	help
+	  Build librtk_vendor.a for MediaTek MTK6622 Bluetooth chipset.
+	  Note: MTK6622 requires special integration (not libbt structure).
+
+config BR2_PACKAGE_HBT_VENDOR_AIC8800D
+	bool "AIC AIC8800D"
+	default n
+	help
+	  Build libaic_vendor.a for AIC AIC8800D Bluetooth chipset.
+	  Can be enabled together with Realtek vendor build options.
+
+endmenu
+
+endif # BR2_PACKAGE_HBT

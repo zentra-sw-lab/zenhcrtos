@@ -1,0 +1,13 @@
+diff --git a/m4/acx_pthread.m4 b/m4/acx_pthread.m4
+index 89d42c7..63a1f1c 100644
+--- a/m4/acx_pthread.m4
++++ b/m4/acx_pthread.m4
+@@ -64,7 +64,7 @@ AC_DEFUN([ACX_PTHREAD], [
+ AC_REQUIRE([AC_CANONICAL_HOST])
+ AC_LANG_SAVE
+ AC_LANG_C
+-acx_pthread_ok=no
++acx_pthread_ok=yes
+ 
+ # We used to check for pthread.h first, but this fails if pthread.h
+ # requires special compiler flags (e.g. on True64 or Sequent).

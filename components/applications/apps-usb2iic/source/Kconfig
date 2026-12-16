@@ -1,0 +1,4 @@
+config CONFIG_USB2IIC_PORT_NUM
+        int "select which port to usb2iic"
+        range 0 1
+        default 0

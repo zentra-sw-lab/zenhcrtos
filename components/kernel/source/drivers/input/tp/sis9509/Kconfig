@@ -1,0 +1,3 @@
+config CONFIG_SIS9509_DRIVER_GETDATA_IN_INTERRUPT
+	bool "sis9509 touchescreen get data in interrupt"
+	default y

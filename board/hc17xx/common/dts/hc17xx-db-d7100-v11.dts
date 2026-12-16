@@ -1,0 +1,876 @@
+/dts-v1/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include <uapi/hcuapi/pinpad.h>
+
+#define CONFIG_MEMORY_SIZE 0x08000000
+
+#if (CONFIG_MEMORY_SIZE == 0x04000000)
+#define CONFIG_MEDIAPLAYER_ROTATE_HIGH_QUALITY 0 
+#else
+//0:MAX SCALE FACTOR:1/2
+//1:MAX SCALE FACTOR:1:1(NEED MORE MEMORY)
+#define CONFIG_MEDIAPLAYER_ROTATE_HIGH_QUALITY 1
+#endif
+
+//Choose one of debug configs for serial output, or disable all for release: bluetooth and hdmi rx are enabled
+//uart0 print + bluetooth, no HDMI in
+//#define CONFIG_UART_DEBUG_BT
+//uart1 print + HDMI in, no bluetooth
+//#define CONFIG_UART_DEBUG_HDMI_RX
+
+#define CONFIG_VIDEO_IN_SHARE_WITH_VDEC 1
+#define CONFIG_HDMI_RX_SUPPORT 1
+#define CONFIG_VIN_DVP_SUPPORT 0
+#define CONFIG_VIN_TVDEC_SUPPORT 1
+#define CONFIG_VIDEO_IN_SUPPORT (CONFIG_HDMI_RX_SUPPORT | CONFIG_VIN_DVP_SUPPORT | CONFIG_VIN_TVDEC_SUPPORT)
+#define CONFIG_DE4K_OUTPUT_SUPPORT 0
+#define CONFIG_DUAL_OUTPUT_SUPPORT (0)
+#define CONFIG_VGA_OUTPUT_SUPPORT 0
+#define CONFIG_CVBS_OUTPUT_SUPPORT 0
+#define CONFIG_CVBSIN_BUF_CIRCUIT 1
+#define CONFIG_SDE_EN 0
+#define CONFIG_HDMI_RX_CEC_SUPPORT 1
+
+#define CONFIG_MM_FB_SIZE (0x10cf200)
+#define CONFIG_MM_VBV_SIZE (0)
+#define CONFIG_MM_MF_SIZE (0x198c00)
+#define CONFIG_MM_VIN_FB_SIZE (1920*1088*2*4) /*HDMI RX:OSD:1920*1088*2*2*3 DE:1920*1088*2*3*/
+#define CONFIG_MM_VC_FB_SIZE (736*576*2*2)
+
+#define CONFIG_MM_VIDEO_KSHM_SIZE (0x400000)
+#define CONFIG_MM_VIDEO_MAX_NUM (1)
+#define CONFIG_MM_AUDIO_KSHM_SIZE (0xa0000)
+#define CONFIG_MM_AUDIO_MAX_NUM (1)
+
+#define MAX_EXTRA_FB_NUM (3)
+#define MAX_REF_FB_NUM (7)		//if usb wired cast:MIN NUM:5
+#define MAX_TOTAL_FB_NUM (MAX_REF_FB_NUM + MAX_EXTRA_FB_NUM)
+#define MAX_WIDTH (2160)
+#define MAX_HEIGHT (1088)
+#define MAX_MB_WIDTH (MAX_WIDTH / 16)
+#define MAX_MB_HEIGHT (MAX_HEIGHT / 16)
+#define ONE_MV_SIZE (32 * MAX_MB_WIDTH * MAX_MB_HEIGHT)
+#define AVC_MV_SIZE (ONE_MV_SIZE * MAX_TOTAL_FB_NUM)
+#define AVC_MB_COL_SIZE (0x3000 * MAX_TOTAL_FB_NUM)
+#if (CONFIG_MEDIAPLAYER_ROTATE_HIGH_QUALITY == 1)
+#define MAX_SCALE_BUF_NUM (14 - MAX_TOTAL_FB_NUM)
+#else
+#define MAX_SCALE_BUF_NUM (0)
+#endif
+#define AVC_TOTAL_FB_SIZE (MAX_WIDTH*MAX_HEIGHT*3/2*(MAX_TOTAL_FB_NUM+MAX_SCALE_BUF_NUM))
+#define AVC_MEM_SIZE ((AVC_TOTAL_FB_SIZE + AVC_MB_COL_SIZE + AVC_MV_SIZE+ 1023)&0xFFFFFFC00 )
+
+#define CONFIG_AVC_MB_NEI_SIZE (0xf000)
+#define CONFIG_AVC_CMD_QUEUE_SIZE (0x10000)
+#define CONFIG_AVC_VBV_SIZE (0)
+#define CONFIG_AVC_MEM_SIZE AVC_MEM_SIZE
+#define CONFIG_AVC_TOTAL_SIZE                                                  \
+	(CONFIG_AVC_MB_NEI_SIZE + CONFIG_AVC_CMD_QUEUE_SIZE +                  \
+	 CONFIG_AVC_VBV_SIZE + CONFIG_AVC_MEM_SIZE)
+
+#define __HCRTOS_MMZ0_SIZE                                                     \
+	(CONFIG_AVC_TOTAL_SIZE +                                               \
+	 (CONFIG_DUAL_OUTPUT_SUPPORT * CONFIG_MM_VC_FB_SIZE) +               \
+	 ((CONFIG_VIDEO_IN_SUPPORT && (!CONFIG_VIDEO_IN_SHARE_WITH_VDEC)) * CONFIG_MM_VIN_FB_SIZE))
+
+#define HCRTOS_MMZ_BLOCKLOG (12)
+#define HCRTOS_MMZ0_SIZE                                                       \
+	(__HCRTOS_MMZ0_SIZE +                                                  \
+	 (16 * (__HCRTOS_MMZ0_SIZE >> HCRTOS_MMZ_BLOCKLOG)) +                  \
+	 (16 << HCRTOS_MMZ_BLOCKLOG))
+#define HCRTOS_MMZ0_OFFSET (CONFIG_MEMORY_SIZE - HCRTOS_MMZ0_SIZE)
+
+#define __HCRTOS_MMZ1_SIZE ((CONFIG_MM_VIDEO_KSHM_SIZE * CONFIG_MM_VIDEO_MAX_NUM) +  \
+	(CONFIG_MM_AUDIO_KSHM_SIZE * CONFIG_MM_AUDIO_MAX_NUM))
+#define HCRTOS_MMZ1_SIZE                                                       \
+	(__HCRTOS_MMZ1_SIZE +                                                  \
+	 (16 * (__HCRTOS_MMZ1_SIZE >> HCRTOS_MMZ_BLOCKLOG)) +                  \
+	 (8 << HCRTOS_MMZ_BLOCKLOG))
+#define HCRTOS_MMZ1_OFFSET (CONFIG_MEMORY_SIZE - HCRTOS_MMZ0_SIZE - HCRTOS_MMZ1_SIZE)
+
+#define CONFIG_FRAMEBUFFER_STATIC_MEM_SIZE (0)
+
+#define HCRTOS_SYSMEM_SIZE (CONFIG_MEMORY_SIZE - HCRTOS_MMZ0_SIZE - HCRTOS_MMZ1_SIZE - CONFIG_FRAMEBUFFER_STATIC_MEM_SIZE)
+#define HCRTOS_SYSMEM_OFFSET (0)
+
+#if (CONFIG_MEMORY_SIZE == 0x04000000)
+#define HCRTOS_BOOTMEM_SIZE (0x1400000)
+#else
+#define HCRTOS_BOOTMEM_SIZE (0x2000000)
+#endif
+#define HCRTOS_BOOTMEM_OFFSET (((HCRTOS_SYSMEM_SIZE < 0xc000000 ? HCRTOS_SYSMEM_SIZE : 0xc000000) - HCRTOS_BOOTMEM_SIZE) & 0xffff0000)
+
+#define CONFIG_FRAMEBUFFER_STATIC_PHYS (HCRTOS_SYSMEM_OFFSET + HCRTOS_SYSMEM_SIZE)
+
+//Enable, the LCD driver will init mipi, and then the mipi driver will init mipi again,
+//because this mipi need to init twice, else if it can not be lighted sometimes.
+//Note: enbale LCD driver in bootloader if enable it
+#define LCD_SUPPORT_KS90FH_T90I030S_G01 1
+
+/{
+hcrtos {
+	#address-cells = <1>;
+	#size-cells = <1>;
+	memory-mapping {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		bootmem {
+			reg = <HCRTOS_BOOTMEM_OFFSET HCRTOS_BOOTMEM_SIZE>;
+		};
+
+		sysmem {
+			reg = <HCRTOS_SYSMEM_OFFSET HCRTOS_SYSMEM_SIZE>;
+		};
+
+		mmz0 {
+			id = <0>;
+			reg = <HCRTOS_MMZ0_OFFSET HCRTOS_MMZ0_SIZE>;
+			blocklog = <HCRTOS_MMZ_BLOCKLOG>;
+		};
+
+		mmz1 {
+			id = <1>;
+			reg = <HCRTOS_MMZ1_OFFSET HCRTOS_MMZ1_SIZE>;
+			blocklog = <HCRTOS_MMZ_BLOCKLOG>;
+			mmzname = "kshm";
+		};
+	};
+
+	board {
+		label = "hc1700a@dbD7100Dv11";
+	};
+
+	scpu {
+		/*
+		 * 0 : 594M
+		 * 1 : 396M
+		 * 2 : 297M
+		 * 3 : 198M
+		 * 4 : 99M
+		 * 5 : 24M
+		 * 6 : SCPU ADPLL
+		 */
+		clock = <0>;
+		scpu-dig-pll-clk = <800>;
+	};
+
+	mcpu {
+		/*
+		 * 0 : 594M
+		 * 1 : 396M
+		 * 2 : 297M
+		 * 3 : 198M
+		 * 4 : 99M
+		 * 5 : 1188M
+		 * 6 : 24M
+		 * 7 : MCPU ADPLL
+		 */
+		clock = <7>;
+		mcpu-dig-pll-clk = <900>;
+	};
+
+	standby {
+		ir = <28>;  	// key val
+		adc = <0 0 200>;
+		ddr-gpio = <PINPAD_B25 0>; // pinpad plarity
+	};
+
+	hdmi {
+		/*
+		 * 0: fxde
+		 * 1: de4k
+		 * 2: hdmi rx
+		 * 3: pq rgb
+		 */
+		tx_source = <CONFIG_DE4K_OUTPUT_SUPPORT>;
+		i2c-devpath = "/dev/i2c0";
+		pinmux-hotplug = <PINPAD_L16 1>;
+		status = "disabled";
+	};
+
+	hdmi_rx {
+		// HDRX0 HPD
+		pinmux-hotplugin = <PINPAD_T24 1>;		
+		pinmux-detect = <PINPAD_T24 1>;
+		
+		// HDRX1 HPD
+		pinmux-hotplugin-1 = <PINPAD_L02 2>;
+		pinmux-detect-1 = <PINPAD_L02 2>;
+		
+		// HDRX0_I2C:4 HDRX1_I2C:5
+		i2c-num = <4 5>;
+#if (CONFIG_HDMI_RX_CEC_SUPPORT == 1)
+		pinmux-cec = <PINPAD_L03 1>;
+#endif
+	#ifdef CONFIG_UART_DEBUG_BT
+                status = "disabled";
+        #else
+                status = "okay";
+        #endif
+	};
+
+	// HDRX0 I2C
+	hdmi_i2cs@4 {
+		pinmux-active = <PINPAD_T25 1 PINPAD_T26 1>;
+		slave-addr = <0x50>;
+		eddc-addr = <0x60>;
+	#ifdef CONFIG_UART_DEBUG_BT
+		status = "disabled";
+	#else
+		status = "okay";
+	#endif
+	};
+	
+	// HDRX1 I2C
+	hdmi_i2cs@5 {
+		pinmux-active = <PINPAD_L00 2 PINPAD_L01 2>;
+		slave-addr = <0x50>;
+		eddc-addr = <0x60>;
+		status = "okay";
+	};
+	
+
+	video-engine {
+		/*
+		 * 0 : 238M
+		 * 1 : 297M
+		 * 2 : VE dig pll clk
+		 * 3 : 170M
+
+		 */
+		clock = <1>;
+		ve-dig-pll-clk = <500>;
+		dynamic-resolution-support = <0>;
+		video-in-support = <CONFIG_VIDEO_IN_SUPPORT>;
+
+		mm-fb-size = <CONFIG_MM_FB_SIZE>;
+		mm-vbv-size = <CONFIG_MM_VBV_SIZE>;
+		mm-mf-size = <CONFIG_MM_MF_SIZE>;
+		mm-vin-fb-size = <CONFIG_MM_VIN_FB_SIZE>;
+
+		avc-extra-fb-num = <MAX_EXTRA_FB_NUM>;
+		avc-mb-nei-size = <CONFIG_AVC_MB_NEI_SIZE>;
+		avc-cmd-queue-size = <CONFIG_AVC_CMD_QUEUE_SIZE>;
+		avc-vbv-size = <CONFIG_AVC_VBV_SIZE>;
+		avc-mem-size = <CONFIG_AVC_MEM_SIZE>;
+		avc-mem-full-use = <1>;
+		status = "okay";
+	};
+
+	DE: de-engine {
+		/*
+		 * 0: 297M
+		 * 1: 238M
+		 * 2: 198M
+		 * 3: 170M
+		 * 4: 148M
+		 * 5: 108M
+		 * 6: 74M 
+		 */
+		de-clock = <0>;
+
+		dual-output = <CONFIG_DUAL_OUTPUT_SUPPORT>;
+		mm-vc-fb-size = <CONFIG_MM_VC_FB_SIZE>;
+
+		de4k-output = <CONFIG_DE4K_OUTPUT_SUPPORT>;
+		/*
+		* copy it from avp-custom/components/kernel/source/include/uapi/hcuapi/tvtype.h
+		* TV_PAL = 0,			// (Fh=15.625,fv=50)       PAL4.43 (==PAL_BDGHI)
+		* TV_NTSC = 1,			// (Fh=15.734,Fv=59.94)    NTSC3.58
+		* TV_PAL_M = 2,			// (Fh=15.734,Fv=59.94)    PAL3.58
+		* TV_PAL_N = 3,			// (Fh=15.625,fv=50)       PAL4.43 (changed PAL mode) 
+		* TV_PAL_60 = 4,			// (Fh=15.734,Fv=59.94)
+		* TV_NTSC_443 = 5,		// (Fh=15.734,Fv=59.94)
+		* TV_LINE_720_25 = 6,
+		* TV_LINE_720_30 = 7,
+		* TV_LINE_1080_25 = 8,
+		* TV_LINE_1080_30 = 9,
+		* TV_LINE_1080_50 = 10,
+		* TV_LINE_1080_60 = 11,
+		* TV_LINE_1080_24 = 12,
+		* TV_PAL_NC = 13,			// (Fh=15.625,fv=50)       PAL3.58 (changed PAL mode)
+		* TV_LINE_640X480_50 = 14,
+		* TV_LINE_800X480_60 = 15,
+		* TV_LINE_1024X768_60 = 16,
+		* TV_LINE_1360X768_60 = 17,
+		* TV_LINE_1280X960_60 = 18,
+		* TV_LINE_1280X1024_60 = 19,
+		* TV_LINE_1024X768_50 = 20,
+		* TV_LINE_1080_55 = 21,
+		* TV_LINE_768X1024_60 = 22,
+		* TV_LINE_4096X2160_30 = 23,
+		* TV_LINE_3840X2160_30 = 24,
+		*/
+		tvtype = <15>;
+		cvbs-output = <CONFIG_CVBS_OUTPUT_SUPPORT>;
+		vga-output = <CONFIG_VGA_OUTPUT_SUPPORT>;
+		sde-en =  <CONFIG_SDE_EN>;
+		status = "okay";
+	};
+
+	uart@0 {
+		pinmux-active = <PINPAD_T25 4 PINPAD_T26 4>;
+		devpath = "/dev/uart0";
+	#ifdef CONFIG_UART_DEBUG_HDMI_RX
+		status = "disabled";
+	#elif defined(CONFIG_UART_DEBUG_BT) 
+		status = "okay";
+	#else
+		status = "disabled";
+	#endif
+	};
+
+	uart@1 {
+		pinmux-active = <PINPAD_T07 4 PINPAD_T12 4>;
+		devpath = "/dev/uart1";
+		status = "disabled";
+	};
+
+	uart@2 {
+		pinmux-active = <PINPAD_L07 4 PINPAD_L12 4>;
+		devpath = "/dev/uart2";
+		status = "okay";
+	};
+
+	uart@3 {
+		devpath = "/dev/uart3";
+		status = "disabled";
+	};
+
+	uart_dummy {
+		devpath = "/dev/uart_dummy";
+		status = "okay";
+	};
+
+	i2c@0 {
+		devpath = "/dev/i2c0";
+		status = "disabled";
+	};
+
+	i2c@1 {
+		devpath = "/dev/i2c1";
+		status = "disabled";
+	};
+
+
+	i2c@2 {
+		devpath = "/dev/i2c2";
+		status = "disabled";
+	};
+
+	i2c@3 {
+		devpath = "/dev/i2c3";
+		status = "disabled";
+	};
+	
+	gpio-i2c@0 {
+		device_type = "hichip,hcrtos-setup-setbit";
+		reg_bit = <0xb8800094 16 1>;
+		sda-pinmux = <PINPAD_T12>;
+		scl-pinmux = <PINPAD_T07>;
+		//shared with uart, so disable for debug
+		status = "disabled";
+		simulate;	
+	};
+	
+	sc7a20@19 {
+		i2c-devpath = "/dev/gpio-i2c0";
+		reg = <0x18>;
+		//shared with uart, so disable for debug
+		status = "disabled";
+	};
+	
+	virtuart {
+		devpath = "/dev/virtuart";
+		status = "okay";
+	};
+
+	pok {
+		devpath = "/dev/pok";
+		status = "okay";
+	};
+
+	efuse {
+		devpath = "/dev/efuse";
+		status = "okay";
+	};
+	
+	stdio {
+	#ifdef CONFIG_UART_DEBUG_HDMI_RX
+		serial0 = "/hcrtos/uart@2";
+	#elif defined(CONFIG_UART_DEBUG_BT)
+		serial0 = "/hcrtos/uart@0";
+	#else
+		serial0 = "/hcrtos/uart_dummy";// To avoid wasting CPU while poll uart
+	#endif
+	};
+
+	boot-stdio {
+	#ifdef CONFIG_UART_DEBUG_HDMI_RX
+		serial0 = "/hcrtos/uart@2";
+	#elif defined(CONFIG_UART_DEBUG_BT)
+		serial0 = "/hcrtos/uart@0";
+	#else
+		serial0 = "/hcrtos/uart_dummy";	// To avoid wasting CPU while poll uart
+	#endif
+	};
+
+	bluetooth {
+		hcrtos-compatible = "hichip,ac6956cgx";
+		ir_usercode = <255>;        //0x00ff
+		ir_powerkey_code = <7395>;  //0x1ce3
+
+		adckey-num = <7>;
+		adckey-map = <0 700 116>,  // <voltage_min voltage_max keycode>
+			<701 1300 105>,
+			<1301 1800 106>,
+			<1801 2150 174>,
+			<2151 2500 108>,
+			<2501 2850 103>,
+			<2851 3200 352>;
+
+		pinmux-lineout-det = <7 0>;     // <pinpad  pinmux>
+		//pinmux-lcd-backlight = <13 2>;  // <pinpad  pinmux>
+		// wifien-gpios = <22 1>;          // <pinpad pinpad_value>
+		mute-gpios = <21 0>;            // <pinpad pinpad_value>
+		devpath = "/dev/uart2";
+	#ifdef CONFIG_UART_DEBUG_HDMI_RX
+		status = "disabled";
+	#else
+		status = "okay";
+	#endif
+	};
+
+	i2s {
+		// pinmux-clock = <PINPAD_L17 2 PINPAD_L18 2>;
+		status = "okay";
+		ejtag = "disabled";
+		format = "lj";//i2s, lj, rj16, rj24
+	};
+
+	et8211 {
+		status = "okay";
+	};
+	
+	cs4344 {
+		status = "disable";
+	};
+	
+	cjc8988 {
+		status = "disabled";
+	};
+
+	wm8960 {
+		status = "disabled";
+	};
+
+	i2so {
+		//pinmux-data = <PINPAD_L19 2>;
+		volume = <255>;
+		status = "okay";
+		//pinmux-mute = <PINPAD_LVDS_DP7 0>;
+	};
+
+	i2si {
+		volume = <255>;
+		status = "disabled";
+	};
+
+	i2si0 {
+		status = "disabled";
+	};
+
+	i2si1 {
+		status = "disabled";
+	};
+
+	i2si2 {
+		status = "disabled";
+	};
+
+	spdif-out {
+		pinmux-data = <PINPAD_L19 5>;
+		status = "okay";
+	};
+
+	spdif-in {
+		status = "okay";
+	};
+
+	pcmi {
+		status = "disabled";
+	};
+
+	pcmi0 {
+		status = "disabled";
+	};
+
+	pcmi1 {
+		status = "disabled";
+	};
+
+	pcmi2 {
+		status = "disabled";
+	};
+
+	pcmo {
+		status = "disabled";
+	};
+
+	tdmi {
+		status = "disabled";
+	};
+
+	pdmi0 {
+		status = "disabled";
+	};
+
+	pdmi1 {
+		status = "disabled";
+	};
+
+	pdmi2 {
+		status = "disabled";
+	};
+
+	irc {
+		pinmux-active = <PINPAD_L15 8>;
+		linux,rc-map-name = "rc-hcdemo";
+		status = "okay";
+	};
+	
+	touch-adc {
+		status = "disabled";
+	};
+
+	key-adc@0 {
+		status = "diabled";
+		adc_ref_voltage = <1890>; //range:0-2000mV
+		key-num = <7>;
+		/*key_map = <voltage_min voltage_max, code>*/
+		key-map = <0 200 116>, //KEY_POWER
+		  <201 580 103>,	// KEY_UP
+		  <581 850 108>,   // KEY_DOWN
+		  <851 1120 105>,   // KEY_LEFT
+		  <1121 1330 106>, // KEY_RIGHT
+		  <1331 1520 0x160>,  // KEY_OK
+		  <1521 1800 174>;   // KEY_EXIT
+	};
+
+	hcfota-upgrade {
+		status = "okay";
+		key = <116>; //KEY_POWER for boot ADC USB upgrade test.
+	};
+
+	persistentmem {
+		mtdname = "persistentmem";
+		size = <32768>;
+		status = "okay";
+	};
+
+	sfspi {
+		pinmux-active = <PINPAD_L08 1 PINPAD_L09 1 PINPAD_L10 1 PINPAD_L11 1>;
+		sclk = <75000000>;
+		status = "okay";
+
+		spi_nor_flash {
+			spi-tx-bus-width = <1>;
+			spi-rx-bus-width = <2>;
+			reg = <0>;
+			status = "okay";
+			partitions {
+				part-num = <5>;
+
+				/* part0 is for entire norflash by default */
+
+				part1-label = "boot";
+				part1-reg = <0x0 0x70000>;
+				part1-filename = "bootloader.bin";
+
+				part2-label = "individual";
+				part2-reg = <0x70000 0x1000>;
+				part2-filename = "hrxkey.bin";
+				part2-upgrade = <0>;
+
+				part3-label = "eromfs";
+				part3-reg = <0x71000 0xe0000>;
+				part3-filename = "romfs.img";
+
+				part4-label = "firmware";
+				part4-reg = <0x151000 0x66f000>;
+				part4-filename = "projector.uImage";
+
+				part5-label = "persistentmem";
+				part5-reg = <0x7c0000 0x40000>;
+				part5-filename = "persistentmem.bin";
+			};
+		};
+
+		spidev@0 {
+			devpath = "/dev/spidev0";
+			reg = <0>;
+			spi-max-frequency = <50000000>;
+			status = "okay";
+		};
+	};
+	
+	lvds: lvds@0xb8860000 {
+		status = "disabled";
+	};
+
+#define CONFIG_VCP0_ADDR 0xb8809000 // H1700 VCP0, supports keystone 4p; not for OSD UI, for image effects only
+#define CONFIG_VCP1_ADDR 0xb8809400 // H1700 VCP1, supports keystone 4p
+#define CONFIG_GCP_ADDR 0xb8809800 // H1700 GCP, no keystone 4p
+#define CONFIG_FB0_REG CONFIG_VCP1_ADDR
+#define CONFIG_FB1_REG CONFIG_GCP_ADDR
+
+	fb0 {
+		bits_per_pixel = <32>;
+		xres = <720>;
+		yres = <1280>;
+		xres_virtual = <720>;
+		yres_virtual = <1280>;
+		xoffset = <0>;
+		yoffset = <0>;
+
+		scale = <720 1280 480 800>;
+
+		reg = <CONFIG_FB0_REG 0x1000>;
+		/*
+		 * frame buffer memory from:
+		 * system : malloc buffer from system heap
+		 * mmz0   : malloc buffer from mmz0
+		 * static : use CONFIG_FRAMEBUFFER_STATIC_PHYS and CONFIG_FRAMEBUFFER_STATIC_MEM_SIZE to allocate memory staticly.
+		 * none   : set buffer by user
+		 * default is system if the property is missing
+		 */
+		buffer-source = "system";
+		extra-buffer-size = <0x9CA000>;
+
+		buffer-phy-static = <CONFIG_FRAMEBUFFER_STATIC_PHYS CONFIG_FRAMEBUFFER_STATIC_MEM_SIZE>;
+		status = "okay";
+	};
+	
+	boot-fb0 {
+		bits_per_pixel = <32>;
+		xres = <1280>;
+		yres = <720>;
+		xres_virtual = <1280>;
+		yres_virtual = <720>;
+		xoffset = <0>;
+		yoffset = <0>;
+
+		scale = <1280 720 800 480>;
+
+		reg = <CONFIG_FB0_REG 0x1000>;
+		/*
+		 * frame buffer memory from:
+		 * system : malloc buffer from system heap
+		 * mmz0   : malloc buffer from mmz0
+		 * none   : set buffer by user
+		 * default is system if the property is missing
+		 */
+		buffer-source = "system";
+		extra-buffer-size = <0>;
+
+		status = "okay";
+	};
+
+	fb1 {
+		reg = <CONFIG_FB1_REG 0x1000>;
+		buffer-source = "none";
+		status = "disabled";
+	};
+
+	rotate {
+		/*
+		 * anticlockwise,
+		 * support 0/90/180/270 degree.
+		 */
+		rotate = <270>;
+		
+		/*
+		* value is 0 or 1, support fliping may use more fb memory
+		* flip_support = 1, support fb fliped
+		*/
+		flip_support = <1>;
+
+		/*
+		 * value is 0 or 1
+		 * h_flip = 1 is horizontally fliped
+		 * v_flip = 1 is vertically fliped
+		 */
+		h_flip = <0>;
+		v_flip = <0>;
+
+		status = "okay";
+	};
+
+	wifi_pw_enable {
+		/*
+		* the gpio for reset function
+		* gpio_num: the gpio number for reset
+		* gpio_active: the valid active level(1 or 0 valid) of gpio.
+		*/
+		gpio_num = <PINPAD_T00>;
+		gpio_active = <1>;
+		pm_mode = <1>;//0-not suspend, 1-gpio suspend, 2-software suspend.
+		status = "disabled";
+
+	};
+	
+	ehci0 {
+		reg = <0x18844800 0x1000>;
+		interrupts = <53>;
+		ctrl-switch-reg = <0xb8844590>;
+		//status = "okay";
+		status = "disabled";
+	};
+
+	usb0 {  // usb_host0 / usb_peripheral0
+		reg = <0x18844000 0x800>;
+		interrupts = <53>,<52>;
+		interrupt-names = "mc","dma";
+		dr_mode = "host";  // host/peripheral
+		index_num = <0>;
+		ctrl_base = <0x18800000>;
+		//status = "disabled";
+		status = "okay";
+	};
+
+	ehci1 {
+		reg = <0x18850800 0x1000>;
+		interrupts = <51>;
+		ctrl-switch-reg = <0xb8850590>;
+		//status = "okay";
+		status = "disabled";
+	};
+
+	usb1 {  // usb_host1/ usb_peripheral1
+		reg = <0x18850000 0x800>;
+		interrupts = <51>, <50>;
+		interrupt-names = "mc", "dma";
+		dr_mode = "host";
+		index_num = <1>;
+		ctrl_base = <0x18800000>;
+		//status = "disabled";
+		status = "okay";
+		//usb-power-gpio = <PINPAD_LVDS_DP5 GPIO_ACTIVE_HIGH>;
+	};
+
+	mmc {
+		hcrtos-compatible = "hichip,dw-mshc";
+		// compatible = "snps,dw-mshc";
+		reg = <0x1884C000 0x2000>;
+		card-detect-delay = <200>;
+		clock-frequency = <198000000>;
+		//clocks = <&mmcclk>, <&mmcclk>;
+		//clock-names = "biu", "ciu";
+		interrupts = <10>;
+		
+		pinmux-active = <PINPAD_T00 1 PINPAD_T01 1 PINPAD_T02 1 PINPAD_T03 1 PINPAD_T04 1 PINPAD_T05 1>;
+		mmc-clk-strength = <4>;
+		mmc-data-strength = <3>;
+		
+		status = "okay";
+		
+		// bus-width = <8>;
+		bus-width = <4>;
+		// bus-width = <1>;
+		
+		broken-cd;
+		//cd-gpios = <PINPAD_L18 GPIO_ACTIVE_LOW>;
+		//non-removable;
+		clock-freq-min-max = <100000 100000000>;
+		
+		cap-sd-highspeed;
+		sd-uhs-sdr12;
+		sd-uhs-sdr25;
+		//sd-uhs-ddr50;
+		sd-uhs-sdr50;
+		//sd-uhs-sdr104;
+	};
+	
+	ge: ge@18806000 {
+	    reg = <0xb8806000 0x2000>, <0xb8800000 0x1000>;
+	    interrupts = <4>; 
+	    cmdq_buf_size = <0x3c000>;
+	    status = "okay";
+    	}; 
+	dsc: dsc@0x18870000 {
+	     compatible = "hichip,dsc";
+	     reg = <0xb8834000 0x1000>;
+	     interrupts = <44>;
+	     status = "okay";
+	};
+	
+	pwm@3 {
+        pinmux-active = <PINPAD_L16 11>;
+        devpath = "/dev/pwm3";
+        status = "okay";
+    };
+
+    backlight {
+        backlight-frequency = <100>; //100Hz may have noise by ear; but 20000Hz, backlight may dark while PWM is lower 100
+        backlight-pwm-polarity = <0>;
+        backlight-pwmdev = "/dev/pwm3";
+        default-brightness-level = <100>; // max
+        scale = <100>;
+        range = "0-100";
+        // backlight-gpios-rtos = <PINPAD_T04 GPIO_ACTIVE_HIGH>;//Can be added
+        default-off;
+        status = "okay";
+    };
+
+#if LCD_SUPPORT_KS90FH_T90I030S_G01 == 1
+	mipi: dsi0 {
+		lcd-reset-gpios-rtos = <PINPAD_L21 GPIO_ACTIVE_LOW>;
+		init-delay-ms = <20>;
+		reset-delay-ms = <120>;
+		enable-delay-ms = <120>;
+		prepare-delay-ms = <120>;
+		status = "okay";
+	};
+	
+	dsi0-ks90fh-t90i30s-g01 {
+		status = "okay";
+	};
+	
+#endif
+
+	viddec {
+		kshm_size = <CONFIG_MM_VIDEO_KSHM_SIZE>;
+	};
+	auddec {
+		kshm_size = <CONFIG_MM_AUDIO_KSHM_SIZE>;
+	};
+	
+	cvbs-in {
+		buf-circuit = <CONFIG_CVBSIN_BUF_CIRCUIT>;
+	};
+	
+	hevc-dec {
+		/*
+		* 0 : 238M
+		* 1 : 198M
+		* 2 : 148M
+		*/
+		clock = <0>;
+		support_10bit = <1>; //1:support, 0:unsupport
+		scale_enable = <1>; //1:support, 0:unsupport
+		status = "okay";
+	};
+
+};
+};
+
+// #include "lcd_rgb_480_854_rgb888_hc_st7701sv3.dtsi"
+// #include "lcd_rgb_480_854_rgb888_hc_st7701sv2.dtsi"
+//#include "lcd_lvds_1024_600_vesa.dtsi"
+//#include "lcd_mipi_1200_1920_rgb888.dtsi"
+//#include "lcd_lvds_1920_1080_vesa.dtsi"
+//#include "lcd_mipi_720_1280_rgb888_hc_KS90EG_I90030S_C1.dtsi"
+#if LCD_SUPPORT_KS90FH_T90I030S_G01 == 1
+#include "lcd_mipi_720_1280_rgb888_hc_KS90FH_T90I030S_G01.dtsi"
+#endif

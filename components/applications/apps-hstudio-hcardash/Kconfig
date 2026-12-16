@@ -1,0 +1,19 @@
+menuconfig BR2_PACKAGE_APPS_HSTUDIO_HCARDASH
+	bool "hstudio hicardash"
+	select CONFIG_FREERTOS_CPP_SUPPORT
+
+if BR2_PACKAGE_APPS_HSTUDIO_HCARDASH
+
+config BR2_PACKAGE_APP_WATCHDOG_DISABLE
+	bool "Disable application watchdog"
+	default n
+	help
+		Disable watchdog in App
+
+config BR2_PACKAGE_APP_TOUCHTONE
+	bool "open touch tone"
+	select BR2_PACKAGE_HSVC_AUDIODEC
+	default n
+	help 
+		Open touch tone
+endif

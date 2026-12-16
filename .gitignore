@@ -1,0 +1,11 @@
+# 编译输出
+output*/
+out/
+# 目标文件
+*.o
+*.a
+*.bin
+*.elf
+*.map
+# 暂不用
+documents*/

@@ -1,0 +1,77 @@
+choice
+	bool "hdmi wireless sample sending data way"
+	default BR2_PACKAGE_HDMI_WIRELSS_DISPLAY_RAW
+
+config BR2_PACKAGE_HDMI_WIRELSS_DISPLAY_RAW
+	bool "Calling netowork driver api directly"
+
+config BR2_PACKAGE_HDMI_WIRELSS_DISPLAY_TCP
+	bool "Using tcp"
+
+config BR2_PACKAGE_HDMI_WIRELSS_DISPLAY_UDP
+	bool "Using udp"
+endchoice
+
+choice
+	bool "Video encode format"
+config BR2_PACKAGE_FORMAT_MJPEG
+    bool "mjpeg"
+config BR2_PACKAGE_FORMAT_H264
+    bool "h264"
+endchoice
+
+choice
+	bool "Network connection type"
+	default BR2_PACKAGE_HDMI_WIRELESS_MODE_WIRELESS
+
+config BR2_PACKAGE_HDMI_WIRELESS_MODE_WIRELESS
+	bool "Wireless (WiFi)"
+
+config BR2_PACKAGE_HDMI_WIRELESS_MODE_ETHERNET
+	bool "Ethernet (wired)"
+
+endchoice
+
+choice
+	bool "HDMI wireless role"
+	default BR2_PACKAGE_HDMI_WIRELESS_ROLE_SOURCE
+
+config BR2_PACKAGE_HDMI_WIRELESS_ROLE_SOURCE
+	bool "Source (HDMI input -> network)"
+
+config BR2_PACKAGE_HDMI_WIRELESS_ROLE_SINK
+	bool "Sink (network -> HDMI output)"
+
+endchoice
+
+if BR2_PACKAGE_HDMI_WIRELESS_MODE_WIRELESS
+config BR2_PACKAGE_HDMI_WIRELESS_SSID
+	string "Default WiFi SSID for HDMI wireless"
+	default "SSID_TO_BE_SET-234_5G"
+	help
+	  SSID used by the HDMI wireless display example when running in
+	  wireless mode. Change this to match your AP or SoftAP name.
+
+config BR2_PACKAGE_HDMI_WIRELESS_PASSWORD
+	string "Default WiFi password for HDMI wireless"
+	default "12345678"
+	help
+	  Password (PSK) used by the HDMI wireless display example when
+	  connecting to the WiFi network specified by
+	  BR2_PACKAGE_HDMI_WIRELESS_SSID.
+endif
+
+config BR2_PACKAGE_HDMI_WIRELESS_AUTO_START
+    bool "Auto start HDMI wireless display example"
+    default n
+    help
+      Automatically start the HDMI wireless display example when the system boots.
+	  
+config BR2_PACKAGE_HDMI_WIRELESS_AUTO_HDMI_PORT
+	int "Set auto hdmi rx port number"
+	default 0
+	help
+		set the hdmi rx port of hdmi wireless auto start test
+	
+	depends on BR2_PACKAGE_HDMI_WIRELESS_AUTO_START
+	  

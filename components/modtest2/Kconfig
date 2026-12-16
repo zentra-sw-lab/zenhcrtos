@@ -1,0 +1,6 @@
+config BR2_PACKAGE_MODTEST2
+	tristate "modtest2"
+	default n
+	select BR2_PACKAGE_MODTEST1
+	help
+	  loadable module test2 based on cmake, it depends on test1

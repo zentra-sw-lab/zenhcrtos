@@ -1,0 +1,7 @@
+menuconfig BR2_PACKAGE_APPS_HSTUDIO_SORTING
+	bool "hstudio sorting"
+	select CONFIG_FREERTOS_CPP_SUPPORT
+
+if BR2_PACKAGE_APPS_HSTUDIO_SORTING
+
+endif

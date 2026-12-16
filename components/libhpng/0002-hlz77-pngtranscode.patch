@@ -1,0 +1,198 @@
+diff --git a/contrib/gregbook/writepng.c b/contrib/gregbook/writepng.c
+index 055c743..0ab0018 100644
+--- a/contrib/gregbook/writepng.c
++++ b/contrib/gregbook/writepng.c
+@@ -127,6 +127,7 @@ int writepng_init(mainprog_info *mainprog_ptr)
+      * be left alone */
+ 
+     png_set_compression_level(png_ptr, Z_BEST_COMPRESSION);
++    png_set_compression_expand_buf_log2 (png_ptr, 0);
+ /*
+     >> this is default for no filtering; Z_FILTERED is default otherwise:
+     png_set_compression_strategy(png_ptr, Z_DEFAULT_STRATEGY);
+diff --git a/contrib/libtests/makepng.c b/contrib/libtests/makepng.c
+index 312062b..db59d34 100644
+--- a/contrib/libtests/makepng.c
++++ b/contrib/libtests/makepng.c
+@@ -802,8 +802,10 @@ write_png(const char **name, FILE *fp, int color_type, int bit_depth,
+     */
+    if (small)
+       png_set_compression_level(png_ptr, Z_BEST_COMPRESSION);
++   png_set_compression_expand_buf_log2(png_ptr, 0);
+ 
+    png_set_text_compression_level(png_ptr, Z_BEST_COMPRESSION);
++   png_set_text_compression_expand_buf_log2(png_ptr, 0);
+ 
+    png_init_io(png_ptr, fp);
+ 
+diff --git a/png.h b/png.h
+index 139eb0d..2352604 100644
+--- a/png.h
++++ b/png.h
+@@ -1508,6 +1508,9 @@ PNG_FIXED_EXPORT(209, void, png_set_filter_heuristics_fixed,
+ PNG_EXPORT(69, void, png_set_compression_level, (png_structrp png_ptr,
+     int level));
+ 
++PNG_EXPORT(260, void, png_set_compression_expand_buf_log2, (png_structrp png_ptr,
++    int expand_buf_log2));
++
+ PNG_EXPORT(70, void, png_set_compression_mem_level, (png_structrp png_ptr,
+     int mem_level));
+ 
+@@ -1529,6 +1532,9 @@ PNG_EXPORT(73, void, png_set_compression_method, (png_structrp png_ptr,
+ PNG_EXPORT(222, void, png_set_text_compression_level, (png_structrp png_ptr,
+     int level));
+ 
++PNG_EXPORT(261, void, png_set_text_compression_expand_buf_log2, (png_structrp png_ptr,
++    int expand_buf_log2));
++
+ PNG_EXPORT(223, void, png_set_text_compression_mem_level, (png_structrp png_ptr,
+     int mem_level));
+ 
+@@ -3235,7 +3241,7 @@ PNG_EXPORT(244, int, png_set_option, (png_structrp png_ptr, int option,
+  * one to use is one more than this.)
+  */
+ #ifdef PNG_EXPORT_LAST_ORDINAL
+-  PNG_EXPORT_LAST_ORDINAL(249);
++  PNG_EXPORT_LAST_ORDINAL(261);
+ #endif
+ 
+ #ifdef __cplusplus
+diff --git a/pngstruct.h b/pngstruct.h
+index 8bdc7ce..c296ee0 100644
+--- a/pngstruct.h
++++ b/pngstruct.h
+@@ -191,6 +191,7 @@ struct png_struct_def
+    int zlib_window_bits;      /* holds zlib compression window bits */
+    int zlib_mem_level;        /* holds zlib compression memory level */
+    int zlib_strategy;         /* holds zlib compression strategy */
++   int zlib_expand_buf_log2;  /* hichip: holds zlib expansion buffer log2 size */
+ #endif
+ /* Added at libpng 1.5.4 */
+ #ifdef PNG_WRITE_CUSTOMIZE_ZTXT_COMPRESSION_SUPPORTED
+@@ -199,6 +200,7 @@ struct png_struct_def
+    int zlib_text_window_bits;      /* holds zlib compression window bits */
+    int zlib_text_mem_level;        /* holds zlib compression memory level */
+    int zlib_text_strategy;         /* holds zlib compression strategy */
++   int zlib_text_expand_buf_log2;  /* hichip: holds zlib expansion buffer log2 size */
+ #endif
+ /* End of material added at libpng 1.5.4 */
+ /* Added at libpng 1.6.0 */
+@@ -208,6 +210,7 @@ struct png_struct_def
+    int zlib_set_window_bits;
+    int zlib_set_mem_level;
+    int zlib_set_strategy;
++   int zlib_set_expand_buf_log2;
+ #endif
+ 
+    png_uint_32 width;         /* width of image in pixels */
+diff --git a/pngwrite.c b/pngwrite.c
+index 59377a4..f3aa64a 100644
+--- a/pngwrite.c
++++ b/pngwrite.c
+@@ -531,6 +531,7 @@ png_create_write_struct_2,(png_const_charp user_png_ver, png_voidp error_ptr,
+       png_ptr->zlib_mem_level = 8;
+       png_ptr->zlib_window_bits = 15;
+       png_ptr->zlib_method = 8;
++      png_ptr->zlib_expand_buf_log2 = 0;
+ 
+ #ifdef PNG_WRITE_COMPRESSED_TEXT_SUPPORTED
+       png_ptr->zlib_text_strategy = PNG_TEXT_Z_DEFAULT_STRATEGY;
+@@ -538,6 +539,7 @@ png_create_write_struct_2,(png_const_charp user_png_ver, png_voidp error_ptr,
+       png_ptr->zlib_text_mem_level = 8;
+       png_ptr->zlib_text_window_bits = 15;
+       png_ptr->zlib_text_method = 8;
++      png_ptr->zlib_text_expand_buf_log2 = 0;
+ #endif /* WRITE_COMPRESSED_TEXT */
+ 
+       /* This is a highly dubious configuration option; by default it is off,
+@@ -1251,6 +1253,28 @@ png_set_text_compression_level(png_structrp png_ptr, int level)
+    png_ptr->zlib_text_level = level;
+ }
+ 
++void PNGAPI
++png_set_text_compression_expand_buf_log2(png_structrp png_ptr, int expand_buf_log2)
++{
++   png_debug(1, "in png_set_text_compression_expand_buf_log2");
++
++   if (png_ptr == NULL)
++      return;
++
++   png_ptr->zlib_text_expand_buf_log2 = expand_buf_log2;
++}
++
++void PNGAPI
++png_set_compression_expand_buf_log2(png_structrp png_ptr, int expand_buf_log2)
++{
++   png_debug(1, "in png_set_compression_expand_buf_log2");
++
++   if (png_ptr == NULL)
++      return;
++
++   png_ptr->zlib_expand_buf_log2 = expand_buf_log2;
++}
++
+ void PNGAPI
+ png_set_text_compression_mem_level(png_structrp png_ptr, int mem_level)
+ {
+@@ -2112,6 +2136,7 @@ png_image_write_main(png_voidp argument)
+        */
+ #   ifdef PNG_WRITE_CUSTOMIZE_COMPRESSION_SUPPORTED
+       png_set_compression_level(png_ptr, 3);
++      png_set_compression_expand_buf_log2(png_ptr, 0);
+ #   endif
+    }
+ 
+diff --git a/pngwutil.c b/pngwutil.c
+index 16345e4..2e92a06 100644
+--- a/pngwutil.c
++++ b/pngwutil.c
+@@ -328,6 +328,7 @@ png_deflate_claim(png_structrp png_ptr, png_uint_32 owner,
+       int method = png_ptr->zlib_method;
+       int windowBits = png_ptr->zlib_window_bits;
+       int memLevel = png_ptr->zlib_mem_level;
++      int expand_buf_log2 = png_ptr->zlib_expand_buf_log2;
+       int strategy; /* set below */
+       int ret; /* zlib return code */
+ 
+@@ -350,6 +351,7 @@ png_deflate_claim(png_structrp png_ptr, png_uint_32 owner,
+             method = png_ptr->zlib_text_method;
+             windowBits = png_ptr->zlib_text_window_bits;
+             memLevel = png_ptr->zlib_text_mem_level;
++	    expand_buf_log2 = png_ptr->zlib_text_expand_buf_log2;
+             strategy = png_ptr->zlib_text_strategy;
+ #else
+             /* If customization is not supported the values all come from the
+@@ -414,8 +416,8 @@ png_deflate_claim(png_structrp png_ptr, png_uint_32 owner,
+ 
+       else
+       {
+-         ret = deflateInit2(&png_ptr->zstream, level, method, windowBits,
+-             memLevel, strategy);
++         ret = deflateInit2_hichip(&png_ptr->zstream, level, method, windowBits,
++             memLevel, strategy, expand_buf_log2);
+ 
+          if (ret == Z_OK)
+             png_ptr->flags |= PNG_FLAG_ZSTREAM_INITIALIZED;
+diff --git a/scripts/pnglibconf.h.prebuilt b/scripts/pnglibconf.h.prebuilt
+index e1e27e9..54f7db7 100644
+--- a/scripts/pnglibconf.h.prebuilt
++++ b/scripts/pnglibconf.h.prebuilt
+@@ -187,6 +187,7 @@
+ #define PNG_tIME_SUPPORTED
+ #define PNG_tRNS_SUPPORTED
+ #define PNG_zTXt_SUPPORTED
++#define ZLIB_INCLUDE_DIR "@ZLIB_INCLUDE_DIR@"
+ /* end of options */
+ /* settings */
+ #define PNG_API_RULE 0
+diff --git a/scripts/symbols.def b/scripts/symbols.def
+index 82494bb..613bdbd 100644
+--- a/scripts/symbols.def
++++ b/scripts/symbols.def
+@@ -253,3 +253,5 @@ EXPORTS
+  png_set_eXIf @247
+  png_get_eXIf_1 @248
+  png_set_eXIf_1 @249
++ png_set_compression_expand_buf_log2 @260
++ png_set_text_compression_expand_buf_log2 @261

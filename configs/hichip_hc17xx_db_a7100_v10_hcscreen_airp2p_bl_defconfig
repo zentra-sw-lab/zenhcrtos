@@ -1,0 +1,187 @@
+#
+# Automatically generated file; DO NOT EDIT.
+# HCRTOS SDK Menu Configure
+#
+
+#
+# Target
+#
+BR2_ARCH="mips"
+CONFIG_SOC_HC17XX=y
+# CONFIG_SOC_HC16XX is not set
+# CONFIG_SOC_HC15XX is not set
+
+#
+# Mirrors and Download locations
+#
+BR2_HAVE_DOT_CONFIG=y
+BR2_PRIMARY_SITE="file:///opt/hichip/hcrtos_dl"
+# BR2_PRIMARY_SITE_ONLY is not set
+BR2_BACKUP_SITE="http://sources.buildroot.net"
+BR2_KERNEL_MIRROR="https://cdn.kernel.org/pub"
+BR2_GNU_MIRROR="http://ftpmirror.gnu.org"
+BR2_LUAROCKS_MIRROR="http://rocks.moonscript.org"
+BR2_CPAN_MIRROR="http://cpan.metacpan.org"
+BR2_GLOBAL_PATCH_DIR=""
+
+#
+# Build options
+#
+
+#
+# Commands
+#
+BR2_WGET="wget --passive-ftp -nd -t 3"
+BR2_SVN="svn --non-interactive"
+BR2_BZR="bzr"
+BR2_GIT="git"
+BR2_CVS="cvs"
+BR2_LOCALFILES="cp"
+BR2_SCP="scp"
+BR2_HG="hg"
+BR2_ZCAT="gzip -d -c"
+BR2_BZCAT="bzcat"
+BR2_XZCAT="xzcat"
+BR2_LZCAT="lzip -d -c"
+BR2_TAR_OPTIONS=""
+BR2_STATIC_LIBS=y
+
+#
+# Toolchain
+#
+BR2_TARGET_CROSS="/opt/mips32-mti-elf/2019.09-03-2/bin/mips-mti-elf-"
+BR2_JLEVEL=0
+BR2_TARGET_CFLAGS="-g -EL -mips32 -Os -msoft-float -fsigned-char -W -ffunction-sections -Wformat=2 -D_FORTIFY_SOURCE=0 -fdata-sections -G0"
+BR2_TARGET_CXXFLAGS="-g -EL -mips32 -Os -msoft-float -fsigned-char -W -ffunction-sections -Wformat=2 -D_FORTIFY_SOURCE=0 -fdata-sections -G0"
+BR2_TARGET_LDFLAGS="-g -EL -Os --static"
+
+#
+# System configuration
+#
+BR2_EXTERNAL_PRODUCT_NAME=""
+BR2_EXTERNAL_BOARD_DDRINIT_FILE=""
+BR2_EXTERNAL_BOOTMEDIA_FILE=""
+BR2_EXTERNAL_HRXKEY=""
+BR2_EXTERNAL_BOOT_TYPE_SPINOR=y
+# BR2_EXTERNAL_BOOT_TYPE_SPINAND is not set
+# BR2_EXTERNAL_FW_COMPRESS_GZIP is not set
+BR2_EXTERNAL_FW_COMPRESS_LZMA=y
+# BR2_EXTERNAL_FW_COMPRESS_LZO1X is not set
+# BR2_EXTERNAL_FW_COMPRESS_NONE is not set
+BR2_ROOTFS_POST_BUILD_SCRIPT=""
+BR2_ROOTFS_POST_IMAGE_SCRIPT=""
+
+#
+# Components
+#
+CONFIG_PREBUILT_SUBDIR="boot"
+# BR2_PACKAGE_PREBUILTS is not set
+
+#
+# Applications Configuration
+#
+CONFIG_APPS_NAME="hcboot"
+CONFIG_APP_HOSTNAME="hichip"
+CONFIG_APP_TIMEZONE="GMT-8"
+CONFIG_APP_LOG_LEVEL=1
+
+#
+# Application Selection
+#
+
+#
+# Please select only ONE application!
+#
+
+#
+# Select multi-applications will cause un-expected result!
+#
+# BR2_PACKAGE_APPS_AVP is not set
+# BR2_PACKAGE_APPS_BOOTLOADER is not set
+BR2_PACKAGE_APPS_MINIBOOT=y
+CONFIG_MINIBOOT_SELFCOMPRESSED=y
+CONFIG_MINIBOOT_SELFCOMPRESSED_LZMA=y
+# CONFIG_MINIBOOT_SELFCOMPRESSED_LZO1X is not set
+CONFIG_MINIBOOT_HCRTOS=y
+# CONFIG_MINIBOOT_HCLINUX_SINGLECORE is not set
+# CONFIG_MINIBOOT_NONE is not set
+CONFIG_MINIBOOT_SHOWMEMINFO=y
+CONFIG_MINIBOOT_CUSTOM_DTS_PATH="$(TOPDIR)/board/hc17xx/common/dts/hc17xx-db-a7100-v10-hcscreen.dts"
+CONFIG_MINIBOOT_DEFAULT_DEVICE_TREE="hc17xx-db-a7100-v10-hcscreen.dtb"
+CONFIG_MINIBOOT_LIB_LZMA=y
+# CONFIG_MINIBOOT_LIB_GZIP is not set
+# CONFIG_MINIBOOT_DISABLE_LOG is not set
+# BR2_PACKAGE_APPS_HDMISWITCH is not set
+# BR2_PACKAGE_APPS_PROJECTOR is not set
+# BR2_PACKAGE_APPS_HCSCREEN is not set
+# BR2_PACKAGE_APPS_SPINANDWR is not set
+# BR2_PACKAGE_APPS_B2BUPDATER is not set
+# BR2_PACKAGE_APPS_KIDEV is not set
+# BR2_PACKAGE_APPS_HCUSBCAST is not set
+# BR2_PACKAGE_APPS_XBMP5 is not set
+# BR2_PACKAGE_APPS_BOARDTEST is not set
+# BR2_PACKAGE_LIBSSP is not set
+# BR2_PACKAGE_NEWLIB is not set
+# BR2_PACKAGE_KERNEL is not set
+# BR2_PACKAGE_CMDS is not set
+# BR2_PACKAGE_PTHREAD is not set
+BR2_PACKAGE_FFMPEG_ARCH_SUPPORTS=y
+# BR2_PACKAGE_FFMPEG is not set
+# BR2_PACKAGE_HC_EXAMPLES is not set
+# BR2_PACKAGE_OPENCORE_AMR is not set
+# BR2_PACKAGE_LIBUSB is not set
+# BR2_PACKAGE_HCFOTA is not set
+# BR2_PACKAGE_LIBLVGL is not set
+# BR2_PACKAGE_BLUETOOTH is not set
+# BR2_PACKAGE_QUICKLZ is not set
+# BR2_PACKAGE_LIBLZO is not set
+# BR2_PACKAGE_ZLIB is not set
+# BR2_PACKAGE_MBEDTLS is not set
+# BR2_PACKAGE_CJSON is not set
+# BR2_PACKAGE_HCCAST is not set
+# BR2_PACKAGE_UNITY is not set
+# BR2_PACKAGE_MEMTESTER is not set
+# BR2_PACKAGE_FREETYPE is not set
+# BR2_PACKAGE_PCRE is not set
+# BR2_PACKAGE_SPEEX is not set
+# BR2_PACKAGE_LIBEV is not set
+# BR2_PACKAGE_WOLFSSL is not set
+
+#
+# Host utilities
+#
+# BR2_PACKAGE_HOST_DTC is not set
+# BR2_PACKAGE_HOST_UBOOT_TOOLS is not set
+# BR2_PACKAGE_HOST_LZO1X is not set
+
+#
+# Hichip Libs
+#
+# BR2_PACKAGE_VIDDRIVER is not set
+# BR2_PACKAGE_AUDDRIVER is not set
+# BR2_PACKAGE_LIBACODEC is not set
+# BR2_PACKAGE_LIBSWXF is not set
+# BR2_PACKAGE_MIPIDRIVER is not set
+# BR2_PACKAGE_FFPLAYER is not set
+# BR2_PACKAGE_LIBMIDI is not set
+# BR2_PACKAGE_LNXPORTING is not set
+# BR2_PACKAGE_USBDRIVER is not set
+# BR2_PACKAGE_MMCDRIVER is not set
+# BR2_PACKAGE_LIBNTFS is not set
+# BR2_PACKAGE_LIBTOE is not set
+# BR2_PACKAGE_LIBDSC is not set
+# BR2_PACKAGE_LIBGE is not set
+# BR2_PACKAGE_DDRINIT is not set
+# BR2_PACKAGE_LIBWS2811 is not set
+
+#
+# Display library
+#
+# BR2_PACKAGE_LIBUSBMIRROR is not set
+# BR2_PACKAGE_LIBAIRCAST is not set
+# BR2_PACKAGE_LIBDLNA is not set
+# BR2_PACKAGE_DISP_MIRACAST is not set
+# BR2_PACKAGE_DISP_IPTV_YT is not set
+# BR2_PACKAGE_LIBEFUSE is not set
+# BR2_PACKAGE_WPA_SUPPLICANT is not set
+# BR2_PACKAGE_WIRELESS_TOOLS is not set

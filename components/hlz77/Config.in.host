@@ -1,0 +1,5 @@
+menuconfig BR2_PACKAGE_HLZ77
+	bool "Hichip lz77 compress tools and png transcode tools"
+	select BR2_PACKAGE_HOST_HZLIB
+	select BR2_PACKAGE_HOST_LIBHPNG
+	default n

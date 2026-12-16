@@ -1,0 +1,27 @@
+menuconfig BR2_PACKAGE_FFMPEG_PLUGINS_MUXERS
+	bool "ffmpeg muxer plugins"
+	default n
+
+if BR2_PACKAGE_FFMPEG_PLUGINS_MUXERS
+
+config BR2_PACKAGE_FFMPEG_MUXER_MJPEG
+	bool "mjpeg muxer"
+	default n
+
+config BR2_PACKAGE_FFMPEG_MUXER_FLAC
+	bool "flac muxer"
+	default n
+
+config BR2_PACKAGE_FFMPEG_MUXER_ASS
+	bool "ass muxer"
+	default n
+
+config BR2_PACKAGE_FFMPEG_MUXER_MATROSKA
+	bool "matroska muxer"
+	default n
+
+config BR2_PACKAGE_FFMPEG_MUXER_MOV
+	bool "mov/mp4 muxer"
+	default n
+
+endif

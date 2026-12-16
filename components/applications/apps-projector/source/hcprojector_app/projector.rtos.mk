@@ -1,0 +1,30 @@
+HCPROJECTOR_DIR_NAME ?= hcprojector_app
+
+CSRCS += $(wildcard $(PROJECTOR_DIR)/$(HCPROJECTOR_DIR_NAME)/*.c)
+CSRCS += $(shell find -L $(PROJECTOR_DIR)/$(HCPROJECTOR_DIR_NAME)/channel -name "*.c")
+CSRCS += $(wildcard $(PROJECTOR_DIR)/$(HCPROJECTOR_DIR_NAME)/public/*.c)
+CSRCS += $(shell find -L $(PROJECTOR_DIR)/$(HCPROJECTOR_DIR_NAME)/setup -name "*.c")
+CSRCS += $(wildcard $(PROJECTOR_DIR)/$(HCPROJECTOR_DIR_NAME)/volume/*.c)
+
+HCPROJECTOR_COLOR_TEMP_HC16 := $(PROJECTOR_DIR)/$(HCPROJECTOR_DIR_NAME)/setup/setting/color_temp_hc16.c
+HCPROJECTOR_COLOR_TEMP_HC17 := $(PROJECTOR_DIR)/$(HCPROJECTOR_DIR_NAME)/setup/setting/color_temp_hc17.c
+CSRCS := $(filter-out $(HCPROJECTOR_COLOR_TEMP_HC16) $(HCPROJECTOR_COLOR_TEMP_HC17),$(CSRCS))
+
+ifeq ($(CONFIG_SOC_HC17XX),y)
+	CSRCS += $(HCPROJECTOR_COLOR_TEMP_HC17)
+else
+	CSRCS += $(HCPROJECTOR_COLOR_TEMP_HC16)
+endif
+
+ifeq ($(CONFIG_APPS_PROJECTOR_BATTERY_MONITOR),y)
+	CSRCS += $(wildcard $(PROJECTOR_DIR)/$(HCPROJECTOR_DIR_NAME)/battery_monitor/*.c)
+endif
+
+ifeq ($(CONFIG_APPS_PROJECTOR_LVGL_RESOLUTION_240P),y)
+	CSRCS += $(shell find -L $(PROJECTOR_DIR)/$(HCPROJECTOR_DIR_NAME)/ui_rsc/320x240 -name "*.c")
+else
+	CSRCS += $(shell find -L $(PROJECTOR_DIR)/$(HCPROJECTOR_DIR_NAME)/ui_rsc/1280x720 -name "*.c")
+endif
+
+
+CFLAGS += -I$(PROJECTOR_DIR)

@@ -1,0 +1,53 @@
+choice
+        prompt "ESDDET interrupt mode"
+        default CONFIG_ESDDET_T_RISE_INT
+
+        config CONFIG_ESDDET_T_FALL_INT
+                bool "t fall"
+
+        config CONFIG_ESDDET_T_RISE_INT
+                bool "t rise"
+
+        config CONFIG_ESDDET_R_FALL_INT
+                bool "r fall"
+
+        config CONFIG_ESDDET_R_RISE_INT
+                bool "r rise"
+
+        config CONFIG_ESDDET_B_FALL_INT
+                bool "b fall"
+
+        config CONFIG_ESDDET_B_RISE_INT
+                bool "b rise"
+
+        config CONFIG_ESDDET_L_FALL_INT
+                bool "l fall"
+
+        config CONFIG_ESDDET_L_RISE_INT
+                bool "l rise"
+
+        config CONFIG_ESDDET_ALL_INT
+                bool "all"                
+
+endchoice
+
+choice
+        prompt "ESDDET reset mode"
+        default CONFIG_ESDDET_T_RESET
+
+        config CONFIG_ESDDET_T_RESET
+                bool "t reset"
+
+        config CONFIG_ESDDET_R_RESET
+                bool "r reset"
+
+        config CONFIG_ESDDET_B_RESET
+                bool "b reset"
+
+        config CONFIG_ESDDET_L_RESET
+                bool "l reset"
+
+        config CONFIG_ESDDET_ALL_RESET
+                bool "all"
+endchoice
+

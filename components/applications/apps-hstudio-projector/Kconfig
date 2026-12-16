@@ -1,0 +1,55 @@
+menuconfig BR2_PACKAGE_APPS_HSTUDIO_PROJECTOR
+	bool "hstudio projector"
+	select CONFIG_FREERTOS_CPP_SUPPORT
+
+if BR2_PACKAGE_APPS_HSTUDIO_PROJECTOR
+
+config BR2_PACKAGE_APP_WATCHDOG_DISABLE
+	bool "Disable application watchdog"
+	default n
+	help
+		Disable watchdog in App
+
+config BR2_PACKAGE_MANUAL_4P_KEYSTONE_ANGLE_DISABLE
+	bool "Disable manual 4-point keystone angle"
+	default y
+	help
+		Disable 4-point keystone angle in App
+
+config BR2_PACKAGE_APPS_INSTALL_PQ_BLOB
+	depends on CONFIG_SOC_HC17XX
+	bool "PQ enable(for H17), install PQ blob data to rom fs by display DTS"
+	default y
+
+config BR2_PACKAGE_PROJECTOR_LITE
+	bool "Projector Lite"
+	default n
+	help
+		hstudio projector lite version, media player + usb cast
+
+config BR2_PACKAGE_PROJECTOR_SPLIT
+	bool "Projector Split"
+	default n
+	help
+		hstudio projector split version, split wirelesscast
+
+config BR2_PACKAGE_PROJECTOR_FLATTEN_FILELIST
+	bool "Projector Flatten Filelist"
+	default n
+	help
+		hstudio projector with flattened file list
+
+config BR2_PACKAGE_SIMU_KEY_TEST
+	bool "Simulate send keys support"
+	default n
+	help
+		Simulate sending user keys for overnight testing
+
+config BR2_PACKAGE_PROJECTOR_RAW_IMAGE
+	bool "Projector raw image"
+	default n
+	help
+		hstudio projector with image use raw_alpha
+
+source "source/Kconfig"
+endif

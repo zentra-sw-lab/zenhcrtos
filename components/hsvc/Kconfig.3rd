@@ -1,0 +1,4 @@
+config BR2_PACKAGE_HSVC_3RD_BTMUSIC
+	bool "BT Music"
+	default n
+

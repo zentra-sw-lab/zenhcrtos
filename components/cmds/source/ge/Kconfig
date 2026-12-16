@@ -1,0 +1,22 @@
+config CONFIG_CMDS_GE_ALPHA_BLEND_TEST
+	bool "GE alpha blend test"
+	depends on CONFIG_CMDS_GE
+	default y
+	help
+	  Enable the alpha blend behavior verification command `alpha_blend`.
+
+config CONFIG_CMDS_GE_CAPABILITY_TEST
+	bool "GE capability contract test"
+	depends on CONFIG_CMDS_GE
+	default y
+	help
+	  Enable the driver capability contract verification command `ge_caps`.
+
+config CONFIG_CMDS_GE_LVGL_G2D_BLIT_TEST
+	bool "GE LVGL G2D blit test"
+	depends on CONFIG_CMDS_GE
+	depends on BR2_PACKAGE_LIBLVGL_V9
+	default y
+	help
+	  Enable the LVGL framebuffer flush/G2D integration verification
+	  command `g2d_blit`.

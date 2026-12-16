@@ -1,0 +1,33 @@
+choice
+        prompt "CPU voltage below threshold stops operation"
+        default CONFIG_POK_VOLTAGE_BELOW_2_7V
+
+        config CONFIG_POK_VOLTAGE_BELOW_2_5V
+                bool "2.5V"
+
+        config CONFIG_POK_VOLTAGE_BELOW_2_7V
+                bool "2.7V"
+
+        config CONFIG_POK_VOLTAGE_BELOW_3_0V
+                bool "3.0V"
+
+        config CONFIG_POK_VOLTAGE_BELOW_3_3V
+                bool "3.3V"
+endchoice
+
+choice
+        prompt "CPU voltage above threshold recovery operation"
+        default CONFIG_POK_VOLTAGE_ABOVE_3_0V
+
+        config CONFIG_POK_VOLTAGE_ABOVE_2_5V
+                bool "2.5V"
+
+        config CONFIG_POK_VOLTAGE_ABOVE_2_7V
+                bool "2.7V"
+
+        config CONFIG_POK_VOLTAGE_ABOVE_3_0V
+                bool "3.0V"
+
+        config CONFIG_POK_VOLTAGE_ABOVE_3_3V
+                bool "3.3V"
+endchoice

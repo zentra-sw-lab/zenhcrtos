@@ -1,0 +1,300 @@
+menuconfig CONFIG_AUDIO_SUPPORT
+	bool "Audio Support"
+	default y
+
+if CONFIG_AUDIO_SUPPORT
+
+config CONFIG_AUDIO_ES7243I_SUPPORT
+	bool "ES7243 Support"
+	default n
+
+config CONFIG_AUDIO_CJC8988_SUPPORT
+	bool "CJC8988 Support"
+	default y
+
+config CONFIG_AUDIO_SC2601_SUPPORT
+	bool "SC2601 Support"
+	default y
+
+config CONFIG_AUDIO_CJC8990_SUPPORT
+	bool "CJC8990 Support"
+	default y
+
+config CONFIG_AUDIO_CL3016_SUPPORT
+	bool "CL3016 Support"
+	default y
+
+config CONFIG_AUDIO_JY6311_SUPPORT
+	bool "JY6311 Support"
+	default y
+
+config CONFIG_AUDIO_ACM8623_SUPPORT
+	bool "ACM8623 Support"
+	default y
+
+config CONFIG_AUDIO_ES9018_SUPPORT
+	bool "ES9018 Support"
+	default y
+
+config CONFIG_AUDIO_PWM_SUPPORT
+	bool "PWM dac Support"
+	default y
+	depends on !CONFIG_SOC_HC17XX
+
+config CONFIG_AUDIO_WM8960I_SUPPORT
+	bool "WM8960I Support"
+	default y
+	
+config CONFIG_AUDIO_WM8960_SUPPORT
+	bool "WM8960 Support"
+	default y
+
+config CONFIG_AUDIO_WM8960_I2SI0_SUPPORT
+	bool "WM8960 I2SI0 Support"
+	default y
+	depends on CONFIG_AUDIO_I2SI0_SUPPORT
+	
+config CONFIG_AUDIO_WM8960_I2SI1_SUPPORT
+	bool "WM8960 I2SI1 Support"
+	default y
+	depends on CONFIG_AUDIO_I2SI1_SUPPORT
+
+config CONFIG_AUDIO_WM8960_I2SI2_SUPPORT
+	bool "WM8960 I2SI2 Support"
+	default y
+	depends on CONFIG_AUDIO_I2SI2_SUPPORT
+config CONFIG_AUDIO_I2SO_SUPPORT
+	bool "i2so Support"
+	default y
+
+config CONFIG_AUDIO_CJC8988B_SUPPORT
+	bool "CJC8988-B Support"
+	depends on CONFIG_AUDIO_I2SOB_SUPPORT || CONFIG_AUDIO_I2SIB_SUPPORT
+
+config CONFIG_AUDIO_CJC8990B_SUPPORT
+	bool "CJC8990-B Support"
+	default y
+	depends on CONFIG_AUDIO_I2SOB_SUPPORT || CONFIG_AUDIO_I2SIB_SUPPORT
+
+config CONFIG_AUDIO_WM8960B_SUPPORT
+	bool "WM8960-B Support"
+	default y
+	depends on CONFIG_AUDIO_I2SOB_SUPPORT || CONFIG_AUDIO_PCMOB_SUPPORT
+
+config CONFIG_AUDIO_WM8960IB_SUPPORT
+	bool "WM8960I-B Support"
+	depends on CONFIG_AUDIO_I2SIB_SUPPORT || CONFIG_AUDIO_PCMIB_SUPPORT
+
+config CONFIG_AUDIO_CL3016B_SUPPORT
+	bool "CL3016-B Support"
+	depends on CONFIG_AUDIO_I2SIB_SUPPORT
+
+config CONFIG_AUDIO_JY6311B_SUPPORT
+	bool "JY6311-B Support"
+	default y
+	depends on CONFIG_AUDIO_I2SOB_SUPPORT || CONFIG_AUDIO_I2SIB_SUPPORT
+
+config CONFIG_AUDIO_I2SOB_SUPPORT
+	bool "i2sob Support"	
+	default y
+	depends on CONFIG_SOC_HC17XX
+config CONFIG_AUDIO_I2SI_SUPPORT
+	bool "i2si Support"
+	default y
+config CONFIG_AUDIO_I2SIB_SUPPORT
+	bool "i2sib Support"	 
+	default y
+	depends on CONFIG_SOC_HC17XX
+config CONFIG_AUDIO_I2SITX_SUPPORT
+	bool "i2sitx Support"
+	default n
+
+config CONFIG_AUDIO_I2SITXB_SUPPORT
+	bool "i2sitx-b support"
+	default n
+	depends on CONFIG_SOC_HC17XX
+config CONFIG_AUDIO_I2SI0_SUPPORT
+	bool "i2si0 Support"
+	default n
+	depends on !CONFIG_SOC_HC15XX
+
+config CONFIG_AUDIO_I2SI1_SUPPORT
+	bool "i2si1 Support"
+	default n
+	depends on CONFIG_SOC_HC16XX
+	
+config CONFIG_AUDIO_I2SI2_SUPPORT
+	bool "i2si2 Support"
+	default n
+	depends on CONFIG_SOC_HC16XX
+
+config CONFIG_AUDIO_SPO_SUPPORT
+	bool "spo Support"
+	default y
+
+config CONFIG_AUDIO_SPIN_SUPPORT
+	bool "spin Support"
+	default y
+
+config CONFIG_AUDIO_PCMO_SUPPORT
+	bool "pcmo Support"
+	default n
+
+config CONFIG_AUDIO_PCMOB_SUPPORT
+	bool "pcmob Support"
+	default n
+	depends on CONFIG_SOC_HC17XX
+	
+config CONFIG_AUDIO_PCMIB_SUPPORT
+	bool "pcmib Support"
+	default n
+	depends on CONFIG_SOC_HC17XX
+config CONFIG_AUDIO_PCMI_SUPPORT
+	bool "pcmi Support"
+	default n
+
+config CONFIG_AUDIO_PCMI0_SUPPORT
+	bool "pcmi0 Support"
+	default n
+	depends on !CONFIG_SOC_HC15XX
+
+config CONFIG_AUDIO_PCMI1_SUPPORT
+	bool "pcmi1 Support"
+	default n
+	depends on CONFIG_SOC_HC16XX
+	
+config CONFIG_AUDIO_PCMI2_SUPPORT
+	bool "pcmi2 Support"
+	default n
+	depends on CONFIG_SOC_HC16XX
+
+config CONFIG_AUDIO_PDMI0_SUPPORT
+	bool "pdmi0 Support"
+	default n
+	depends on !CONFIG_SOC_HC15XX
+
+config CONFIG_AUDIO_TDMI_SUPPORT
+	bool "tdmi Support"
+	default n
+	depends on !CONFIG_SOC_HC15XX
+
+config CONFIG_AUDIO_DECODER_PRIORITY
+	int "Default audio decoder task priority"
+	default CONFIG_TASK_HIGH_PRIORITY
+
+config CONFIG_AUDIO_DECODER_STACKSIZE
+	hex "Default audio decoder task stack size"
+	default 0x4000
+
+config CONFIG_AUDIO_SINK_PRIORITY
+	int "Default audio sink task priority"
+	default CONFIG_TASK_HIGH_PRIORITY
+
+config CONFIG_AUDIO_SINK_STACKSIZE
+	hex "Default audio sink task stack size"
+	default 0x400
+
+menuconfig CONFIG_AUDIO_INIT_CLOCK_SUPPORT
+	bool "provide mclk/bclk/lrclk during init stage"
+	default y
+
+if CONFIG_AUDIO_INIT_CLOCK_SUPPORT
+config CONFIG_AUDIO_INIT_CLOCK_RATE
+	int "Default lrclk freq"
+	default 48000
+endif
+endif
+
+menuconfig CONFIG_VIDEO_SUPPORT
+	bool "Video Support"
+	default y
+
+if CONFIG_VIDEO_SUPPORT
+config CONFIG_VIDEO_DE_SUPPORT
+	bool "DE Support"
+	default y
+	
+config CONFIG_VIDEO_HDMI_TX_SUPPORT
+	bool "hdmi tx Support"
+	default y
+
+config CONFIG_VIDEO_HDMI_RX_SUPPORT
+	bool "hdmi rx Support"
+	select CONFIG_I2C
+	select CONFIG_I2C_SLAVE
+	select CONFIG_I2C_SLAVE_HDMI
+	select CONFIG_VIDEO_VIN_1600_SUPPORT if CONFIG_SOC_HC16XX
+	select CONFIG_VIDEO_VIN_1700_SUPPORT if CONFIG_SOC_HC17XX
+	depends on (CONFIG_SOC_HC16XX || CONFIG_SOC_HC17XX)
+
+menuconfig CONFIG_VIDEO_VINDVP_SUPPORT
+	bool "vin dvp Support"
+	default y
+	select CONFIG_VIDEO_VIN_1512_SUPPORT if CONFIG_SOC_HC15XX
+	select CONFIG_VIDEO_VIN_1600_SUPPORT if CONFIG_SOC_HC16XX
+	select CONFIG_VIDEO_VIN_1700_SUPPORT if CONFIG_SOC_HC17XX
+
+if CONFIG_VIDEO_VINDVP_SUPPORT
+config CONFIG_VIN_PRIORITY
+	int "Default vin decoder task priority"
+	default 15	# CONFIG_TASK_HIGH_PRIORITY + 1
+endif
+
+config CONFIG_VIDEO_TVDECODER_SUPPORT
+	bool "tv decoder Support"
+	default y
+	select CONFIG_VIDEO_VIN_1600_SUPPORT if CONFIG_SOC_HC16XX
+	select CONFIG_VIDEO_VIN_1700_SUPPORT if CONFIG_SOC_HC17XX
+	depends on (CONFIG_SOC_HC16XX || CONFIG_SOC_HC17XX)
+
+config CONFIG_VIDEO_VIN_1512_SUPPORT
+	bool
+	default n
+
+config CONFIG_VIDEO_VIN_1600_SUPPORT
+	bool
+	default n
+
+config CONFIG_VIDEO_VIN_1700_SUPPORT
+	bool
+	default n
+
+config CONFIG_VIDEO_DECODER_SUPPORT
+	bool "video decoder Support"
+	default y
+config CONFIG_VIDEO_SINK_SUPPORT
+	bool "video sink Support"
+	default y
+	select BR2_PACKAGE_PREBUILTS_IMAGEDEC
+
+config CONFIG_PQ_SUPPORT
+	bool "PQ Support"
+	default y if CONFIG_SOC_HC16XX
+	default n if CONFIG_SOC_HC15XX
+
+config CONFIG_KSC_SUPPORT
+	bool "keystone Support"
+	default n if CONFIG_SOC_HC15XX
+
+config CONFIG_IMAGE_DECODER_SUPPORT
+	bool "image decoder Support"
+	default y
+	
+config CONFIG_JPEG_ENC_SUPPORT
+	bool "JPEG ENC support"
+	default y
+	
+config CONFIG_H264_ENC_SUPPORT
+	bool "H264 ENC support"
+	depends on CONFIG_SOC_HC17XX
+	default n
+	
+config CONFIG_DIT_SUPPORT
+	bool "DIT SUPPORT"
+	depends on CONFIG_SOC_HC17XX
+	default n
+endif
+
+config CONFIG_AVSYNC_SUPPORT
+	bool "avsync dev Support"
+	default y

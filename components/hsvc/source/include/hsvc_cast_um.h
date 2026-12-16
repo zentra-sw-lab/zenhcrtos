@@ -1,0 +1,112 @@
+/**
+* @file
+* @brief                Hichip Cast Um Service
+* @par Copyright(c):    Hichip Semiconductor (c) 2023
+*/
+
+#ifndef __HSVC_CAST_UM_H__
+#define __HSVC_CAST_UM_H__
+
+#include "hsvc_com.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define HSVC_CAST_UM_SERVICE "CastUm"
+
+#define HSVC_CAST_UM_APK_PACKAGE_LEN	(256)
+
+typedef enum {
+	HSVC_CAST_UM_MSG_OPEN_SESSION,
+	HSVC_CAST_UM_MSG_START_IUM_SVC,
+	HSVC_CAST_UM_MSG_START_AUM_SVC,
+	HSVC_CAST_UM_MSG_STOP_IUM_SVC,
+	HSVC_CAST_UM_MSG_STOP_AUM_SVC,
+	HSVC_CAST_UM_MSG_STOP_PLAYING,
+	HSVC_CAST_UM_MSG_TRIGGER_START_PLAY,
+	HSVC_CAST_UM_MSG_TRIGGER_STOP_PLAY,
+	HSVC_CAST_UM_MSG_SET_AUM_ARGS,
+	HSVC_CAST_UM_MSG_GET_AUM_ARGS,
+	HSVC_CAST_UM_MSG_IS_DEMO,
+	HSVC_CAST_UM_MSG_IS_HID_DEMO,
+	HSVC_CAST_UM_MSG_IS_HIDM_DEMO,
+	HSVC_CAST_UM_MSG_FACTORY_RESET,
+	HSVC_CAST_UM_MSG_APK_UPGRADE_START,
+	HSVC_CAST_UM_MSG_APK_UPGRADE_STOP,
+	HSVC_CAST_UM_MSG_SET_TOUCH_ENABLE,
+	HSVC_CAST_UM_MSG_TAKE_VIDEO,
+	HSVC_CAST_UM_MSG_UNTAKE_VIDEO,
+	HSVC_CAST_UM_MSG_TAKE_AUDIO,
+	HSVC_CAST_UM_MSG_UNTAKE_AUDIO,
+} HsvcCastUmMsgType;
+
+typedef enum {
+	HSVC_CAST_UM_NOTIFY_IUM_INVALID_CERT,
+	HSVC_CAST_UM_NOTIFY_IUM_HID_INVALID_CERT,
+	HSVC_CAST_UM_NOTIFY_IUM_HIDM_INVALID_CERT,
+	HSVC_CAST_UM_NOTIFY_IUM_CONNECTING,
+	HSVC_CAST_UM_NOTIFY_IUM_DISCONNECTED,
+	HSVC_CAST_UM_NOTIFY_IUM_PREPARE_START,
+	HSVC_CAST_UM_NOTIFY_IUM_PREPARE_STOP,
+	HSVC_CAST_UM_NOTIFY_IUM_NO_DATA,
+	HSVC_CAST_UM_NOTIFY_IUM_COPYRIGHT_PROTECTION,
+	HSVC_CAST_UM_NOTIFY_IUM_NEED_TRUST,
+	HSVC_CAST_UM_NOTIFY_AUM_INVALID_CERT,
+	HSVC_CAST_UM_NOTIFY_AUM_HID_INVALID_CERT,
+	HSVC_CAST_UM_NOTIFY_AUM_HIDM_INVALID_CERT,
+	HSVC_CAST_UM_NOTIFY_AUM_CONNECTING,
+	HSVC_CAST_UM_NOTIFY_AUM_DISCONNECTED,
+	HSVC_CAST_UM_NOTIFY_AUM_PREPARE_START,
+	HSVC_CAST_UM_NOTIFY_AUM_PREPARE_STOP,
+	HSVC_CAST_UM_NOTIFY_AUM_START_UPGRADE,
+	HSVC_CAST_UM_NOTIFY_AUM_UPG_DOWNLOAD_PROGRESS,
+	HSVC_CAST_UM_NOTIFY_AUM_UPLOAD_DATA_FAIL,
+	HSVC_CAST_UM_NOTIFY_AUM_UPLOAD_DATA_FINISH,
+	HSVC_CAST_UM_NOTIFY_AUM_SCREEN_LOCK,
+	HSVC_CAST_UM_NOTIFY_AUM_SCREEN_UNLOCK,
+} HsvcCastUmNotifyType;
+
+typedef struct {
+	char *data;
+	uint32_t size;	
+} HsvcCastUmUpgSaveArgs;
+
+typedef struct {
+	HsvcCastUmNotifyType notifyType;
+	union {
+		uint32_t value;
+		HsvcCastUmUpgSaveArgs saveBuff;
+	};
+	int length;
+	char saveFile[0];
+} HsvcCastUmNotifyTopic;
+
+typedef struct {
+	unsigned int firmwareVer;
+	char productId[16];
+	char aoaDesc[48];
+	char apkPackageUrl[256];   //not used. 
+	char apkConfigUrl[256];
+} HsvcCastUmSetAumArgsReq;
+
+typedef struct {
+	char apkPackageUrl[256];
+} HsvcCastUmGetAumArgsResp;
+
+typedef enum {
+	HSVC_CAST_UM_APKUPG_SAVE_TYPE_MEM, //donwload to memory
+	HSVC_CAST_UM_APKUPG_SAVE_TYPE_FILE, //download to file
+} HsvcCastUmApkUpgSaveType;
+
+typedef struct {
+	HsvcCastUmApkUpgSaveType saveType;
+	int fileLen; 
+	char filePath[0]; //download to the filePath, else if download to memory!
+} HsvcCastUmApkUpgArgs;
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

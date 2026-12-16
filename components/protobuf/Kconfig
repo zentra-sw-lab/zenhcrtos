@@ -1,0 +1,11 @@
+config BR2_PACKAGE_PROTOBUF
+	bool "protobuf"
+	# See src/google/protobuf/stubs/platform_macros.h for supported archs.
+	# PowerPC doesn't actually work.
+	# host-protobuf only builds on certain architectures
+	select CONFIG_FREERTOS_CPP11_SUPPORT
+	help
+	  Protocol buffers are Google's language-neutral, platform-neutral,
+	  extensible mechanism for serializing structured data.
+
+	  https://developers.google.com/protocol-buffers

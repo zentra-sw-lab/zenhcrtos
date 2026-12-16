@@ -1,0 +1,13 @@
+diff --git a/src/Makefile.am b/src/Makefile.am
+index df733d9..5b81fa2 100644
+--- a/src/Makefile.am
++++ b/src/Makefile.am
+@@ -201,7 +201,7 @@ libprotoc_la_SOURCES =                                         \
+   google/protobuf/compiler/java/java_doc_comment.h             \
+   google/protobuf/compiler/python/python_generator.cc
+ 
+-bin_PROGRAMS = protoc
++#bin_PROGRAMS = protoc
+ protoc_LDADD = $(PTHREAD_LIBS) libprotobuf.la libprotoc.la
+ protoc_SOURCES = google/protobuf/compiler/main.cc
+ 

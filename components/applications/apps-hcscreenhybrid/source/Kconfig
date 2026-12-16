@@ -1,0 +1,80 @@
+if (BR2_PACKAGE_APPS_HCSCREENHYBRID)
+
+if (BR2_PACKAGE_PREBUILTS_TOE || BR2_PACKAGE_PREBUILTS_TOE2)
+
+config CONFIG_HOTSPOT
+	bool "Support net hotspot"
+	default n
+	select CONFIG_NET_HOTSPOT
+
+endif
+
+config CONFIG_HTTP_UPGRADE_URL
+	string "http upgrade url"
+	default "http://172.16.12.81:80"
+
+config CONFIG_APPS_AIRP2P
+	bool "Enable Airp2p"
+	default n
+	select BR2_PACKAGE_HCCAST_AIRP2P_SUPPORT
+	select BR2_PACKAGE_LIBUSB
+
+config CONFIG_APPS_WATCHDOG_SUPPORT
+	bool "Enable watchdog"
+	depends on CONFIG_DRV_WDT
+	default n
+
+config CONFIG_APPS_WATCHDOG_TIMEOUT
+	int "Default timeout (in millisecond) of watchdog timer"
+	depends on CONFIG_APPS_WATCHDOG_SUPPORT
+	range 1 120000
+	default 30000
+
+config CONFIG_MIRACASR_4K_SUPPORT
+	bool "Support miracast 4k"
+	default n
+	help
+		Support miracast 4k for Windows
+
+config CONFIG_APPS_MULTI_INPUT_DEVICES
+	bool "Support multi input devices"
+	default n
+	help
+		Support multiple input devices : touchscreen, keyboard, mouse ...
+
+config CONFIG_APPS_HCSCREENHYBRID_HID
+	bool "Back Control HID"
+	default n
+	select BR2_PACKAGE_PREBUILTS_LIBHIDALGO
+	select BR2_PACKAGE_PREBUILTS_USBDRIVER_HID
+	select BR2_PACKAGE_PREBUILTS_USBGADGETDRIVER_IUM_HID
+	select BR2_PACKAGE_PREBUILTS_USBGADGETDRIVER_HID
+	select BR2_PACKAGE_PREBUILTS_USBGADGETDRIVER_HID_TP
+	depends on CONFIG_APPS_MULTI_INPUT_DEVICES
+
+choice
+	prompt "Support HID Touch Type"
+	default CONFIG_APPS_HCSCREENHYBRID_HID_NONE_TOUCH
+	depends on CONFIG_APPS_HCSCREENHYBRID_HID
+
+config CONFIG_APPS_HCSCREENHYBRID_HID_NONE_TOUCH
+	bool "None"
+	depends on CONFIG_APPS_HCSCREENHYBRID_HID
+	help
+		Not Support Backctrl With Touch
+
+config CONFIG_APPS_HCSCREENHYBRID_HID_SINGLE_TOUCH
+	bool "Single"
+	depends on CONFIG_APPS_HCSCREENHYBRID_HID
+	help
+		Support Backctrl With Single Touch
+
+config CONFIG_APPS_HCSCREENHYBRID_HID_MULTI_TOUCH
+	bool "Multi"
+	depends on CONFIG_APPS_HCSCREENHYBRID_HID
+	help
+		Support Backctrl With Multi Touch
+
+endchoice
+
+endif

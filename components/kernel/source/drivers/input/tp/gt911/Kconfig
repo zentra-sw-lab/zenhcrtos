@@ -1,0 +1,7 @@
+config CONFIG_GT911_DRIVER_SEND_CFG
+	bool "gt9xx driver send cfg"
+	default n
+
+config CONFIG_GT911_DRIVER_GETDATA_IN_INTERRUPT
+	bool "gt911 touchescreen get data in interrupt"
+	default y

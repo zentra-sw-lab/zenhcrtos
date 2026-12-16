@@ -1,0 +1,9 @@
+menuconfig BR2_PACKAGE_MODTEST3
+	tristate "modtest3"
+	default n
+	help
+	  loadable module test3 based on makefile
+
+if BR2_PACKAGE_MODTEST3
+source "source/Kconfig"
+endif

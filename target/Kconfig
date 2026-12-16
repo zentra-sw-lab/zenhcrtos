@@ -1,0 +1,30 @@
+menu "Target"
+
+choice
+	prompt "Chip"
+	default CONFIG_SOC_HC16XX
+
+config CONFIG_SOC_HC17XX
+	bool "hc17xx"
+
+config CONFIG_SOC_HC16XX
+	bool "hc16xx"
+
+config CONFIG_SOC_HC15XX
+	bool "hc15xx"
+
+endchoice
+
+config BR2_ARCH
+        string
+	default "mips" if CONFIG_SOC_HC15XX
+	default "mips" if CONFIG_SOC_HC16XX
+	default "mips" if CONFIG_SOC_HC17XX
+
+config CONFIG_SOC
+        string
+	default "h15xx" if CONFIG_SOC_HC15XX
+	default "h16xx" if CONFIG_SOC_HC16XX
+	default "h17xx" if CONFIG_SOC_HC17XX
+
+endmenu

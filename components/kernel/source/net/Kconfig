@@ -1,0 +1,175 @@
+menu "Net"
+menuconfig CONFIG_NET
+	bool "Enable network"
+	default n
+
+if CONFIG_NET
+config CONFIG_NET_LWIP_SACK
+	bool "Enable Lwipsack"
+	default y
+
+	help
+	  Answer Y to enable LiteOS support lwip.
+
+choice
+	depends on CONFIG_NET_LWIP_SACK
+	prompt "Lwipsack"
+	default CONFIG_NET_LWIP_SACK_2_1_2
+	help
+	  Enable Lwipsack for 2.x
+
+config CONFIG_NET_LWIP_SACK_2_1_2
+	bool "Enable Lwipsack (2.1.2)"
+	depends on CONFIG_NET_LWIP_SACK
+
+config CONFIG_NET_LWIP_SACK_2_1_3
+	bool "Enable Lwipsack (2.1.3)"
+	depends on CONFIG_NET_LWIP_SACK
+
+endchoice
+
+config CONFIG_NET_LWIP_PPP
+	bool "ppp support"
+	default n
+
+config CONFIG_NET_LWIP_IPV6
+	bool "IPv6 support"
+	default n
+
+config CONFIG_NET_LWIP_BRIDGE
+	bool "Bridge support"
+	default n
+
+config CONFIG_NET_LWIP_SLIP
+	bool "SLIP protocol support"
+	default n
+
+config CONFIG_NET_LWIP_6LOWPAN
+	bool "6LoWPAN support"
+	default n
+
+config CONFIG_NET_LWIP_DIS_UDP_CHECKSUM_CHECK
+	bool "Disable udp checksum check"
+	default n
+
+config CONFIG_NET_LWIP_DIS_TCP_CHECKSUM_CHECK
+	bool "Disable tcp checksum check"
+	default n
+
+config CONFIG_NET_LWIP_DIS_IP_CHECKSUM_GEN
+	bool "Disable ip checksum check"
+	default n
+
+config CONFIG_LWIP_TCP_SACK_OUT
+	bool "Enable tcp sack out"
+	default n
+
+config CONFIG_LWIP_TCP_TIMESTAMPS
+	bool "enable tcp timestamps"
+	default n
+
+config CONFIG_NETDEV_BUDGET
+	int "Net device budget"
+	default 300
+	help
+		Net device buget is for net device receive softirq,
+		which every time irq receive max packats nums
+
+config CONFIG_NET_SKB_HEAD_RESERVE
+	bool "enable skb buffer reserve 64 byte int buffer head"
+	default n
+
+config CONFIG_NET_HOTSPOT
+	bool "hotspot"
+	select CONFIG_NET_LWIP_IPV6
+	select BR2_PACKAGE_PREBUILTS_LIBHOTSPOT
+	default n
+
+config CONFIG_WIFI_USB_AGG_OPT
+	bool "Enable RTL Wifi USB agg optimization"
+	default n
+	help
+	  Enable RTL Wifi USB RX/TX aggregation optimization
+
+config CONFIG_LWIP_TCP_DELACK_SEGS
+	int "TCP delayed ACK segments (TCP_DELACK_SEGS)"
+	default 12
+	help
+	  Number of in-order TCP segments to receive before sending one
+	  delayed ACK. A larger value sends fewer ACKs and raises the
+	  USB WiFi receive rate when CONFIG_LWIP_TCP_WND_KB=64k:
+	    12: 97.33 Mbits/s
+	    8:  84.6 Mbits/s
+	    6:  84.4 Mbits/s
+	    4:  72.27 Mbits/s
+	    2:  51.39 Mbits/s
+	    1:  37.77 Mbits/s
+
+config CONFIG_LWIP_TCP_WND_KB
+	int "TCP receive window in KB (TCP_WND)"
+	default 64
+	help
+	  TCP receive window size in kilobytes (TCP_WND = value * 1024).
+	  Measured USB WiFi receive rate when CONFIG_LWIP_TCP_DELACK_SEGS=12:
+	    64:  60 Mbits/s
+	    128: 80 Mbits/s
+	    256: 100 Mbits/s
+	  A larger window raises the receive rate but uses more runtime
+	  memory. Keep it within TCP_RCV_SCALE=3 (about 512KB max).
+
+config CONFIG_LWIP_TCP_SND_BUF_KB
+	int "TCP send buffer in KB (TCP_SND_BUF)"
+	default 64
+	help
+	  TCP send buffer size in kilobytes (TCP_SND_BUF = value * 1024).
+	  Measured USB WiFi send rate:
+	    64:  60 Mbits/s
+	    128: 85 Mbits/s
+	    256: 90 Mbits/s
+	  A larger buffer raises the send rate but uses more runtime memory.
+
+menuconfig CONFIG_WIFI_DEBUG
+	bool "Enable wifi debug"
+	default n
+	if CONFIG_WIFI_DEBUG
+		config CONFIG_WIFI_DEV_DEINIT_DEBUG
+			bool "Enable wifi dev deinit debug"
+			default n
+		
+		config CONFIG_WIFI_ADAPTER_CHK_STATUS
+			bool "Enable wifi adapter chk status"
+			default n
+			
+		config CONFIG_WIFI_ADAPTER_RECV_DEBUG
+			bool "Enable wifi adapter recv debug"
+			default n
+			
+		config CONFIG_WIFI_RX_MIRROR_PRIO
+			int "wifi rx miracast/dlna prio"
+			default 15
+			
+		config CONFIG_WIFI_RX_AIR_PRIO
+			int "wifi rx air prio"
+			default 14
+
+		config CONFIG_WIFI_MEMLIST_NUM_RX
+			int "wifi memlist num rx"
+			default 1536
+
+		config CONFIG_WIFI_MEMLIST_NUM_TX
+			int "wifi memlist num tx"
+			default 512
+			
+		config CONFIG_WIFI_AIC_TESTMODE
+			int "aic wifi testmode value"
+			default 0
+		config CONFIG_WIFI_RATE_SET
+			int "set wifi rate(0~127)"
+			default 127
+			
+		config CONFIG_WIFI_DFS_REGION_DOMAIN
+			int "set wifi dfs region domain(0~1)"
+			default 0
+	endif
+endif
+endmenu

@@ -1,0 +1,25 @@
+menuconfig BR2_PACKAGE_APPS_HSTUDIO_LOADBOARD
+	bool "hstudio loadboard"
+	select CONFIG_FREERTOS_CPP_SUPPORT
+
+if BR2_PACKAGE_APPS_HSTUDIO_LOADBOARD
+
+choice
+	prompt "Loadboard Operation Mode"
+	default CONFIG_APPS_LOADBOARD_MODE_BOARD_TEST
+	help
+	  Select the operation mode for loadboard application.
+
+config CONFIG_APPS_LOADBOARD_MODE_BOARD_TEST
+	bool "Board Test Mode"
+	help
+	  Enable loadboard test: GPIO flip test and HDMI RX BIST test.
+
+config CONFIG_APPS_LOADBOARD_MODE_EFUSE_WRITE
+	bool "eFuse Write Mode"
+	help
+	  Enable eFuse writing from USB device.
+
+endchoice
+
+endif

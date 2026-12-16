@@ -1,0 +1,136 @@
+choice
+	bool "hdmi net display sending data way"
+	default BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_UDP
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_RAW
+	bool "Calling network driver api directly"
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_TCP
+	bool "Using tcp"
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_UDP
+	bool "Using udp"
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_UDP_BROADCAST
+	bool "Using udp broadcast"
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_KCP
+	bool "Using kcp (reliable udp)"
+endchoice
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_UDP_BROADCAST_IP
+	string "Default UDP broadcast destination IP"
+	default "255.255.255.255"
+	depends on BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_UDP_BROADCAST
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_UDP_BROADCAST_IDR_INTERVAL
+	int "Default H264 GOP frames in UDP broadcast mode"
+	default 300
+	depends on BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_UDP_BROADCAST
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_AP_B2U_FLAGS_SRC
+	hex "Default AP source B2U flags"
+	default 0x0c
+	depends on BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_UDP_BROADCAST
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_AP_B2U_FLAGS_FWD
+	hex "Default AP forward B2U flags"
+	default 0x0c
+	depends on BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_UDP_BROADCAST
+
+choice
+	bool "Video encode format"
+	default BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_FORMAT_H264
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_FORMAT_MJPEG
+	bool "mjpeg"
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_FORMAT_H264
+	bool "h264"
+endchoice
+
+choice
+	bool "Network connection type"
+	default BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_MODE_WIRELESS
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_MODE_WIRELESS
+	bool "Wireless (WiFi)"
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_MODE_ETHERNET
+	bool "Ethernet (wired)"
+endchoice
+
+choice
+	bool "HDMI net display role"
+	default BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_ROLE_SOURCE
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_ROLE_SOURCE
+	bool "Source (HDMI input -> network)"
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_ROLE_SINK
+	bool "Sink (network -> HDMI output)"
+	select BR2_PACKAGE_LIBLVGL
+	select BR2_PACKAGE_HSVC_HDMITX
+	help
+	  Sink role uses HSVC HdmiTx service for TV mode (SetTvMode AUTO
+	  on EDID ready). Requires BR2_PACKAGE_HSVC_HDMITX enabled.
+endchoice
+
+if BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_MODE_WIRELESS
+choice
+	prompt "WiFi SSID source"
+	default BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_SSID_FROM_CONFIG
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_SSID_FROM_CONFIG
+	bool "Config SSID (menuconfig string)"
+	help
+	  Use Default WiFi SSID/password below (and system.devname if set).
+	  Do not run automatic HDMI EDID pairing or Source EDID inject at boot.
+	  Manual pair_edid_* console commands remain available.
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_SSID_FROM_EDID
+	bool "EDID pair (HNDP over HDMI)"
+	help
+	  Source injects SSID into HDMI RX EDID; Sink polls TX EDID at boot.
+	  Default SSID string below is only a fallback if MAC/devname is unavailable.
+endchoice
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_SSID
+	string "Default WiFi SSID for HDMI net display test"
+	default "SSID_TO_BE_SET-234_5G"
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_PASSWORD
+	string "Default WiFi password for HDMI net display test"
+	default "12345678"
+endif
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_AUTO_START
+	bool "auto start"
+	default n
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_AUTO_HDMI_PORT
+	int "Set auto hdmi rx port number"
+	default 0
+	depends on BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_AUTO_START
+
+choice
+	prompt "auto start role"
+	default BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_AUTO_START_SOURCE
+	depends on BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_AUTO_START
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_AUTO_START_SOURCE
+	bool "source"
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_AUTO_START_SINK
+	bool "sink"
+endchoice
+
+config BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_PAIR_WINDOW_MS
+	int "HDMI EDID pair window at boot (ms)"
+	default 30000
+	depends on BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_ROLE_SINK
+	depends on BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_AUTO_START
+	depends on BR2_PACKAGE_HC_EXAMPLES_HDMI_NET_DISPLAY_TEST_SSID_FROM_EDID
+	help
+	  Keep polling for HNDP pair EDID until HIT or timeout. Non-pair EDID
+	  (Source not ready yet) does not end the window early.

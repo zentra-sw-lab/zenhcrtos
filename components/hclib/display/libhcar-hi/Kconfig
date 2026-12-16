@@ -1,0 +1,3 @@
+config BR2_PACKAGE_LIBHCAR_HI
+	bool "libhcar-hi"
+	default n

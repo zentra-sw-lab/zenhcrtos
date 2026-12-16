@@ -1,0 +1,55 @@
+/**
+* @file
+* @brief                Hichip Cast Um Service
+* @par Copyright(c):    Hichip Semiconductor (c) 2023
+*/
+
+#ifndef __HSVC_CAST_MIRA_H__
+#define __HSVC_CAST_MIRA_H__
+
+#include "hsvc_com.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define HSVC_CAST_MIRA_SERVICE "CastMira"
+
+typedef enum HsvcCastMiraMsgType {
+	HSVC_CAST_MIRA_MSG_OPEN_SESSION,
+	HSVC_CAST_MIRA_MSG_START_SVC,
+	HSVC_CAST_MIRA_MSG_WAIT_START_SVC,
+	HSVC_CAST_MIRA_MSG_STOP_SVC,
+	HSVC_CAST_MIRA_MSG_RESET_SVC,
+	HSVC_CAST_MIRA_MSG_STOP_PLAYING,
+	HSVC_CAST_MIRA_MSG_TRIGGER_START_PLAY,
+	HSVC_CAST_MIRA_MSG_TRIGGER_STOP_PLAY,
+	HSVC_CAST_MIRA_MSG_TAKE_VIDEO,
+	HSVC_CAST_MIRA_MSG_UNTAKE_VIDEO,
+	HSVC_CAST_MIRA_MSG_TAKE_AUDIO,
+	HSVC_CAST_MIRA_MSG_UNTAKE_AUDIO,
+	HSVC_CAST_MIRA_MSG_REQUEST_IDR,
+	/* Query: mira hccast service started (response data = 0/1). */
+	HSVC_CAST_MIRA_MSG_IS_SVC_STARTED,
+} HsvcCastMiraMsgType;
+
+typedef enum {
+	HSVC_CAST_MIRA_NOTIFY_MIRA_RESET,
+	HSVC_CAST_MIRA_NOTIFY_MIRA_CONNECT,
+	HSVC_CAST_MIRA_NOTIFY_MIRA_DISCONNECT,
+	HSVC_CAST_MIRA_NOTIFY_MIRA_START,
+	HSVC_CAST_MIRA_NOTIFY_MIRA_STOP,
+	HSVC_CAST_MIRA_NOTIFY_MIRA_NO_DATA,
+	HSVC_CAST_MIRA_NOTIFY_MEDIA_PREPARE_START,
+	HSVC_CAST_MIRA_NOTIFY_MEDIA_PREPARE_STOP,
+} HsvcCastMiraNotifyType;
+
+typedef struct {
+	HsvcCastMiraNotifyType notifyType;
+} HsvcCastMiraNotifyTopic;
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

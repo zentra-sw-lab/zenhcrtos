@@ -1,0 +1,89 @@
+#
+# Automatically generated file; DO NOT EDIT.
+# LVGL v9.4.0 Configuration
+#
+# This configuration file was generated using Python kconfiglib from the
+# Kconfig file in components/liblvgl-v9/source/Kconfig.
+# All configuration options use their default values as defined in Kconfig.
+#
+# To modify this configuration:
+#   1. Use 'make liblvgl-v9-menuconfig' for interactive configuration
+#   2. Or edit this file directly (not recommended)
+#   3. Or regenerate using: python3 -c "from kconfiglib import Kconfig; Kconfig('source/Kconfig').write_config('liblvgl-v9.config')"
+#
+
+#
+# LVGL configuration
+#
+CONFIG_LV_CONF_SKIP=y
+# CONFIG_LV_CONF_MINIMAL is not set
+
+#
+# Color Settings
+#
+CONFIG_LV_COLOR_DEPTH_16=y
+# CONFIG_LV_COLOR_DEPTH_32 is not set
+# CONFIG_LV_COLOR_DEPTH_24 is not set
+# CONFIG_LV_COLOR_DEPTH_8 is not set
+# CONFIG_LV_COLOR_DEPTH_1 is not set
+CONFIG_LV_COLOR_DEPTH=16
+
+#
+# Memory Settings
+#
+CONFIG_LV_USE_BUILTIN_MALLOC=y
+# CONFIG_LV_USE_CLIB_MALLOC is not set
+# CONFIG_LV_USE_MICROPYTHON_MALLOC is not set
+# CONFIG_LV_USE_RTTHREAD_MALLOC is not set
+# CONFIG_LV_USE_CUSTOM_MALLOC is not set
+CONFIG_LV_MEM_SIZE_KILOBYTES=64
+CONFIG_LV_MEM_POOL_EXPAND_SIZE_KILOBYTES=0
+CONFIG_LV_MEM_ADR=0x0
+
+CONFIG_LV_USE_BUILTIN_STRING=y
+# CONFIG_LV_USE_CLIB_STRING is not set
+# CONFIG_LV_USE_CUSTOM_STRING is not set
+
+CONFIG_LV_USE_BUILTIN_SPRINTF=y
+# CONFIG_LV_USE_CLIB_SPRINTF is not set
+# CONFIG_LV_USE_CUSTOM_SPRINTF is not set
+
+#
+# HAL Settings
+#
+CONFIG_LV_DEF_REFR_PERIOD=33
+CONFIG_LV_DPI_DEF=130
+
+#
+# Operating System (OS)
+#
+CONFIG_LV_OS_NONE=y
+# CONFIG_LV_OS_PTHREAD is not set
+# CONFIG_LV_OS_FREERTOS is not set
+# CONFIG_LV_OS_CMSIS_RTOS2 is not set
+# CONFIG_LV_OS_RTTHREAD is not set
+# CONFIG_LV_OS_WINDOWS is not set
+# CONFIG_LV_OS_MQX is not set
+# CONFIG_LV_OS_SDL2 is not set
+# CONFIG_LV_OS_CUSTOM is not set
+
+#
+# Rendering Configuration
+#
+CONFIG_LV_DRAW_BUF_STRIDE_ALIGN=1
+CONFIG_LV_DRAW_BUF_ALIGN=4
+# CONFIG_LV_DRAW_TRANSFORM_USE_MATRIX is not set
+CONFIG_LV_DRAW_LAYER_SIMPLE_BUF_SIZE=24576
+CONFIG_LV_DRAW_LAYER_MAX_MEMORY=0
+
+#
+# Logging
+#
+# CONFIG_LV_USE_LOG is not set
+
+#
+# Others
+#
+# CONFIG_LV_USE_PERF_MONITOR is not set
+# CONFIG_LV_USE_MEM_MONITOR is not set
+CONFIG_LV_USE_USER_DATA=y

@@ -1,0 +1,8 @@
+config BR2_PACKAGE_LIBHPNG
+	bool "libhpng"
+	select BR2_PACKAGE_HZLIB
+	help
+	  Library for handling Hichip Customed PNG (Portable Network Graphics)
+	  images.
+
+	  http://www.libpng.org/

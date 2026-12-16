@@ -1,0 +1,10 @@
+################################################################################
+# libhcpng Kconfig
+################################################################################
+
+config BR2_PACKAGE_LIBHCPNG
+	bool "libhcpng"
+	default n
+	select CONFIG_DRV_HCPNG
+	help
+	  HC PNG decoder library

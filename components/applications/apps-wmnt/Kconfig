@@ -1,0 +1,6 @@
+menuconfig BR2_PACKAGE_APPS_WMNT
+	bool "wmnt"
+
+if BR2_PACKAGE_APPS_WMNT
+source "source/Kconfig"
+endif

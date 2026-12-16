@@ -1,0 +1,14 @@
+menuconfig BR2_PACKAGE_APPS_HSTUDIO_HCSCREEN
+	bool "hstudio hcscreen"
+	select CONFIG_FREERTOS_CPP_SUPPORT
+
+if BR2_PACKAGE_APPS_HSTUDIO_HCSCREEN
+
+config BR2_PACKAGE_HCSCREEN_HYBRID
+	bool "Hcscreen Hybrid"
+	default n
+	help
+		hstudio hcscreen hybrid version, cast + p2p + usb cast
+
+source "source/Kconfig"
+endif

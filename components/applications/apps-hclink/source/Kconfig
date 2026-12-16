@@ -1,0 +1,71 @@
+if (BR2_PACKAGE_APPS_HCLINK)
+
+choice
+	prompt "HCLink Video Format"
+	default CONFIG_APPS_HCLINK_VIDEO_FORMAT_H264
+
+config CONFIG_APPS_HCLINK_VIDEO_FORMAT_H264
+	bool "H.264"
+	help
+		Use H.264 video codec
+
+config CONFIG_APPS_HCLINK_VIDEO_FORMAT_MJPEG
+	bool "MJPEG"
+	help
+		Use MJPEG video codec
+
+endchoice
+
+config CONFIG_HTTP_UPGRADE_URL
+	string "http upgrade url"
+	default "http://172.16.12.81:80"
+
+config CONFIG_APPS_WATCHDOG_SUPPORT
+	bool "Enable watchdog"
+	depends on CONFIG_DRV_WDT
+	default y
+
+config CONFIG_APPS_WATCHDOG_TIMEOUT
+	int "Default timeout (in millisecond) of watchdog timer"
+	depends on CONFIG_APPS_WATCHDOG_SUPPORT
+	range 1 120000
+	default 30000
+
+config CONFIG_APPS_MULTI_INPUT_DEVICES
+	bool "Support multi input devices"
+	default n
+	help
+		Support multiple input devcies : touchscreen, keyboard, mouse ...
+
+config CONFIG_APPS_HCLINK_HID
+	bool "Back Control HID"
+	default n
+	select BR2_PACKAGE_PREBUILTS_LIBHIDALGO
+	depends on CONFIG_APPS_MULTI_INPUT_DEVICES
+
+choice
+	prompt "Support HID Touch Type"
+	default CONFIG_APPS_HCLINK_HID_NONE_TOUCH
+	depends on CONFIG_APPS_HCLINK_HID
+
+config CONFIG_APPS_HCLINK_HID_NONE_TOUCH
+	bool "None"
+	depends on CONFIG_APPS_HCLINK_HID
+	help
+		Not Support Backctrl With Touch
+
+config CONFIG_APPS_HCLINK_HID_SINGLE_TOUCH
+	bool "Single"
+	depends on CONFIG_APPS_HCLINK_HID
+	help
+		Support Backctrl With Single Touch
+
+config CONFIG_APPS_HCLINK_HID_MULTI_TOUCH
+	bool "Multi"
+	depends on CONFIG_APPS_HCLINK_HID
+	help
+		Support Backctrl With Multi Touch
+
+endchoice
+
+endif

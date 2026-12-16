@@ -1,0 +1,304 @@
+&mipi {
+	reg = <0x1884A000 0x300>, <0x18800444 0x8>,<0x18800080 0x8>;
+
+	/*
+	 * MIPI_COLOR_RGB565_0	=	0
+	 * MIPI_COLOR_RGB565_1	=	1
+	 * MIPI_COLOR_RGB565_2	=	2
+	 * MIPI_COLOR_RGB666_0	=	3
+	 * MIPI_COLOR_RGB666_1	=	4
+	 * MIPI_COLOR_RGB888	=	5
+	 */
+	dsi,format =<5>;
+
+	dsi,lanes = <2>;
+
+	/*
+	 * bit 6:5 :Generic interface read-back Virtual Channel identification.
+	 * bit 4 :Enables CRC reception and error reporting.
+	 * bit 3 :Enables ECC reception, error correction and reporting
+	 * bit 2 :MIPI_Bus_Turn_request.
+	 * bit 1 :Enables EOTp reception.
+	 * bit 0 :Enables EOTp transmission.
+	 */
+	dsi,cfg = <0x1c>;
+
+	/* If there is no "dsi,flags", "dsi,flags" = <0x3FD>;
+	 * bit 11: Enables the request for an acknowledge response at the end of a fram
+	 * bit 10: Enables the transmission of null packets in the HACT period
+	 * bit 9:  Enables the transmission of multi video packets in the HACT period
+	 * bit 8:  Enables return to Low Power inside HFP period when timing allows.
+	 * bit 7:  Enables return to Low Power inside HBP period when timing allows
+	 * bit 6:  Enables return to Low Power inside VACT period when timing allows.
+	 * bit 5:  Enables return to Low Power inside VFP period when timing allows
+	 * bit 4:  Enables return to Low Power inside VBP period when timing allows
+	 * bit 3:  Enables return to Low Power inside VSA period when timing allows
+	 * bit 2:1 Selects video mode transmission type. 0: Non-burst with Sync pulses; 1: Non-burst with Sync events; 2-3: Burst with Sync pulses.
+	 * bit 0:  Enables DPI Video mode transmission.
+	 */
+	dsi,flags = <0x3FD>;
+
+	/*
+	 * 0: MIPI_DRIVE_STRENGTH_MIDIMUN,
+	 * 1: MIPI_DRIVE_STRENGTH_MIDDLE,
+	 * 2: MIPI_DRIVE_STRENGTH_BIGGER, default
+	 * 3: MIPI_DRIVE_STRENGTH_MAXIMUM,
+	*/
+	mipi-drive-strength = <2>;
+
+	/*
+	 * bit 4 : MIPI_DSI_DATA3_LANE_NP_SWAP
+	 * bit 3 : MIPI_DSI_DATA2_LANE_NP_SWAP
+	 * bit 2 : MIPI_DSI_DATA1_LANE_NP_SWAP
+	 * bit 1 : MIPI_DSI_DATA0_LANE_NP_SWAP
+	 * bit 0 : MIPI_DSI_CLOCK_LANE_NP_SWAP
+	 */
+
+	dsi,swap = <0x0>;
+	/*
+	 * 0: E_SRC_SEL_FXDE = 0
+	 * 1: E_SRC_SEL_4KDE
+	 * 2: E_SRC_SEL_HDMI_RX
+	 */
+	src-sel = <CONFIG_DE4K_OUTPUT_SUPPORT>;
+	clock-frequency = <670000000>;
+	//status = "okay";
+};
+
+&DE {
+	tvtype = <15>;
+	VPInitInfo {
+		rgb-cfg{
+			b-rgb-enable = <1>;
+			/*
+			 * 0: MODE_PRGB
+			 * 1: MODE_SRGB
+			 */
+			rgb-mode = <0>;
+			/*
+			 * 0: MODE_PRGB_888_10bit
+			 * 1: MODE_PRGB_666
+			 */
+			prgb-mode = <0>;
+			lcd-width = <640>;
+			timing-para {
+				/* bool type, 0 or 1*/
+				b-enable = <1>;
+
+				h-display_len = <0>;
+				v-display_len = <0>;
+
+				/*
+				 * VPO_RGB_CLOCK_27M = 1,
+				 * VPO_RGB_CLOCK_33M = 2,
+				 * VPO_RGB_CLOCK_49M = 3,
+				 * VPO_RGB_CLOCK_66M = 4,
+				 * VPO_RGB_CLOCK_74M = 5,
+				 * VPO_RGB_CLOCK_85M = 6,//Only supported by H1512 & H1600
+				 * VPO_RGB_CLOCK_108M = 7,
+				 * VPO_RGB_CLOCK_6_6M = 8,
+				 * VPO_RGB_CLOCK_9M = 9,
+				 * VPO_RGB_CLOCK_39_6M = 10,
+				 * VPO_RGB_CLOCK_74_25M = 11,
+				 * VPO_RGB_CLOCK_148_5M = 12,
+				 * VPO_RGB_CLOCK_54M = 13,
+				 * VPO_RGB_CLOCK_132M = 14,//Only supported by H1600 & H1700
+				 * VPO_RGB_CLOCK_297M = 15,//Only supported by H1600 De4k
+				 * VPO_RGB_CLOCK_99M = 16,//Only supported by H1700
+				 * VPO_RGB_CLOCK_170M = 17,//Only supported by H1700
+				 * VPO_RGB_CLOCK_198M = 18,//Only supported by H1700
+				 * VPO_RGB_CLOCK_DPLL = 0xFF,//Only supported by H1700
+				*/
+				output-clock = <3>;
+
+				h-total-len = <699>;
+				v-total-len = <1168>;
+
+				h-active-len = <640>;
+				v-active-len = <1136>;
+
+				h-front-len = <27>;
+				h-sync-len = <2>;
+				h-back-len = <30>;
+
+				v-front-len = <16>;
+				v-sync-len = <2>;
+				v-back-len = <14>;
+
+				/* bool type, 0 or 1*/
+				h-sync-level = <0>;
+				/* bool type, 0 or 1*/
+				v-sync-level = <0>;
+
+				/* bool type, 0 or 1*/
+				active-polarity = <1>;
+				frame-rate = <60000>;
+			};
+		};
+	};
+};
+
+&mipi{
+	panel-init-sequence = [
+		15 00 02 FF 30
+		15 00 02 FF 52
+		15 00 02 FF 01
+		15 00 02 E3 01
+		15 00 02 F0 08
+		15 00 02 F6 00
+		15 00 02 20 90
+		15 00 02 25 10
+		15 00 02 28 6F
+		15 00 02 29 C4
+		15 00 02 2A 6F
+		15 00 02 37 C4
+		15 00 02 38 CF
+		15 00 02 39 03
+		15 00 02 44 00
+		15 00 02 49 0F
+		15 00 02 59 FE
+		15 00 02 5C 00
+		15 00 02 80 20
+		15 00 02 91 77
+		15 00 02 92 77
+		15 00 02 99 13
+		15 00 02 9B 10
+		15 00 02 A0 55
+		15 00 02 A1 50
+		15 00 02 A4 9C
+		15 00 02 A3 58
+		15 00 02 A7 02
+		15 00 02 A8 01
+		15 00 02 A9 21
+		15 00 02 AA FC
+		15 00 02 AB 28
+		15 00 02 AC 06
+		15 00 02 AD 06
+		15 00 02 AE 06
+		15 00 02 AF 03
+		15 00 02 B0 08
+		15 00 02 B1 26
+		15 00 02 B2 28
+		15 00 02 B3 28
+		15 00 02 B4 03
+		15 00 02 B5 08
+		15 00 02 B6 26
+		15 00 02 B7 08
+		15 00 02 B8 26
+		15 00 02 C0 00
+		15 00 02 C1 00
+		15 00 02 C2 00
+		15 00 02 FF 30
+		15 00 02 FF 52
+		15 00 02 FF 02
+		15 00 02 B1 19
+		15 00 02 D1 11
+		15 00 02 B4 35
+		15 00 02 D4 2F
+		15 00 02 B2 1C
+		15 00 02 D2 12
+		15 00 02 B3 39
+		15 00 02 D3 2F
+		15 00 02 B6 2E
+		15 00 02 D6 24
+		15 00 02 B7 4A
+		15 00 02 D7 40
+		15 00 02 C1 07
+		15 00 02 E1 07
+		15 00 02 B8 0D
+		15 00 02 D8 0D
+		15 00 02 B9 05
+		15 00 02 D9 05
+		15 00 02 BD 15
+		15 00 02 DD 11
+		15 00 02 BC 13
+		15 00 02 DC 0F
+		15 00 02 BB 11
+		15 00 02 DB 0D
+		15 00 02 BA 11
+		15 00 02 DA 0D
+		15 00 02 BE 1A
+		15 00 02 DE 16
+		15 00 02 BF 11
+		15 00 02 DF 0D
+		15 00 02 C0 18
+		15 00 02 E0 14
+		15 00 02 B5 32
+		15 00 02 D5 37
+		15 00 02 B0 02
+		15 00 02 D0 05
+		15 00 02 FF 30
+		15 00 02 FF 52
+		15 00 02 FF 03
+		15 00 02 00 00
+		15 00 02 01 00
+		15 00 02 02 00
+		15 00 02 03 00
+		15 00 02 07 00
+		15 00 02 08 87
+		15 00 02 09 86
+		15 00 02 30 00
+		15 00 02 31 00
+		15 00 02 32 00
+		15 00 02 33 00
+		15 00 02 34 A1
+		15 00 02 35 07
+		15 00 02 36 07
+		15 00 02 37 33
+		15 00 02 40 85
+		15 00 02 41 84
+		15 00 02 42 83
+		15 00 02 43 82
+		15 00 02 44 44
+		15 00 02 45 73
+		15 00 02 46 74
+		15 00 02 47 44
+		15 00 02 48 75
+		15 00 02 49 76
+		15 00 02 50 81
+		15 00 02 51 00
+		15 00 02 52 01
+		15 00 02 53 02
+		15 00 02 54 44
+		15 00 02 55 77
+		15 00 02 56 78
+		15 00 02 57 44
+		15 00 02 58 71
+		15 00 02 59 72
+		15 00 02 80 0F
+		15 00 02 81 0F
+		15 00 02 83 0F
+		15 00 02 85 0E
+		15 00 02 87 07
+		15 00 02 88 06
+		15 00 02 89 05
+		15 00 02 8A 04
+		15 00 02 8C 00
+		15 00 02 8E 0F
+		15 00 02 90 0E
+		15 00 02 91 0E
+		15 00 02 93 0F
+		15 00 02 94 0F
+		15 00 02 96 0F
+		15 00 02 97 0F
+		15 00 02 99 0F
+		15 00 02 9B 0E
+		15 00 02 9D 07
+		15 00 02 9E 06
+		15 00 02 9F 05
+		15 00 02 A0 04
+		15 00 02 A2 00
+		15 00 02 A4 0F
+		15 00 02 A6 0E
+		15 00 02 A7 0E
+		15 00 02 A9 0F
+		15 00 02 AA 0F
+		15 00 02 FF 30
+		15 00 02 FF 52
+		15 00 02 FF 00
+		15 00 02 36 02
+		15 00 02 53 2C
+		05 FF 01 11
+		05 64 01 29
+	];
+};

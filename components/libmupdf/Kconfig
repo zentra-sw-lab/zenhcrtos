@@ -1,0 +1,94 @@
+menuconfig BR2_PACKAGE_LIBMUPDF
+	bool "MuPDF document rendering library"
+	select BR2_PACKAGE_ZLIB
+	select CONFIG_LIBC_TIMEGM
+	help
+	  Build MuPDF as a static SDK library for HCRTOS.
+
+	  The phase-1 target is document-to-image rendering for:
+	  PDF, TXT, HTML, EPUB and MOBI.
+
+	  MuPDF is built from its upstream GNU Make based build system rather
+	  than CMake. For RTOS integration we only build and install libraries
+	  and headers into staging.
+
+	  Note:
+	  The current source tree does not include populated MuPDF thirdparty
+	  submodules. To build the requested document set, the MuPDF vendored
+	  thirdparty sources (at least libjpeg, jbig2dec, freetype, gumbo,
+	  harfbuzz and related PDF helpers) must be present, or equivalent
+	  target packages must be added to the SDK.
+
+if BR2_PACKAGE_LIBMUPDF
+
+config BR2_PACKAGE_LIBMUPDF_ENABLE_PDF
+	bool "Enable PDF support"
+	default y
+	help
+	  Enable PDF document parsing and rendering.
+
+config BR2_PACKAGE_LIBMUPDF_ENABLE_HTML
+	bool "Enable HTML support"
+	default n
+	help
+	  Enable standalone HTML/XHTML document rendering.
+
+config BR2_PACKAGE_LIBMUPDF_ENABLE_TXT
+	bool "Enable TXT support"
+	default n
+	help
+	  Enable plain text document rendering via MuPDF's HTML layout engine.
+
+config BR2_PACKAGE_LIBMUPDF_ENABLE_EPUB
+	bool "Enable EPUB support"
+	default n
+	help
+	  Enable EPUB document rendering via MuPDF's HTML layout engine.
+
+config BR2_PACKAGE_LIBMUPDF_ENABLE_MOBI
+	bool "Enable MOBI support"
+	default n
+	help
+	  Enable MOBI document rendering via MuPDF's HTML layout engine.
+
+config BR2_PACKAGE_LIBMUPDF_TRIM_CJK_FONTS
+	bool "Trim built-in CJK fallback fonts"
+	default y
+	help
+	  Drops the large built-in CJK fallback font set, including SourceHan
+	  and Droid fallback fonts. This greatly reduces size, but CJK glyph
+	  fallback quality will degrade when documents do not embed fonts.
+
+config BR2_PACKAGE_LIBMUPDF_TRIM_NOTO_FONTS
+	bool "Trim built-in Noto fallback fonts"
+	default y
+	help
+	  Drops the non-CJK Noto fallback fonts to reduce binary size.
+
+config BR2_PACKAGE_LIBMUPDF_TRIM_SIL_FONTS
+	bool "Trim built-in SIL fallback fonts"
+	default y
+	help
+	  Drops the SIL fallback fonts to reduce binary size.
+
+config BR2_PACKAGE_LIBMUPDF_DISABLE_HYPHENATION
+	bool "Disable built-in hyphenation data"
+	default y
+	help
+	  Removes embedded hyphenation dictionaries. This mainly affects
+	  HTML/EPUB/TXT reflow quality and can save additional space.
+	  If HTML/TXT/EPUB/MOBI are all disabled, this option has no effect.
+
+config BR2_PACKAGE_LIBMUPDF_ENABLE_XPS
+	bool "Enable XPS support"
+	default n
+
+config BR2_PACKAGE_LIBMUPDF_ENABLE_SVG
+	bool "Enable SVG document support"
+	default n
+
+config BR2_PACKAGE_LIBMUPDF_ENABLE_JS
+	bool "Enable JavaScript support"
+	default n
+
+endif # BR2_PACKAGE_LIBMUPDF

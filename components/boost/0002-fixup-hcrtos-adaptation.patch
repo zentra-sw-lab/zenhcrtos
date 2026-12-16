@@ -1,0 +1,66 @@
+diff --git a/boost/asio/detail/impl/socket_ops.ipp b/boost/asio/detail/impl/socket_ops.ipp
+index 5c30dcd..72a1150 100644
+--- a/boost/asio/detail/impl/socket_ops.ipp
++++ b/boost/asio/detail/impl/socket_ops.ipp
+@@ -641,7 +641,8 @@ bool sockatmark(socket_type s, boost::system::error_code& ec)
+     ec = boost::asio::error::not_socket;
+ # endif // defined(ENOTTY)
+ #else // defined(SIOCATMARK)
+-  int value = ::sockatmark(s);
++  int result = ::sockatmark(s);
++  int value = result;
+   get_last_error(ec, result < 0);
+ #endif // defined(SIOCATMARK)
+ 
+diff --git a/boost/cstdint.hpp b/boost/cstdint.hpp
+index 967aacf..496d95d 100644
+--- a/boost/cstdint.hpp
++++ b/boost/cstdint.hpp
+@@ -52,6 +52,10 @@
+ // so we disable use of stdint.h when GLIBC does not define __GLIBC_HAVE_LONG_LONG.
+ // See https://svn.boost.org/trac/boost/ticket/3548 and http://sources.redhat.com/bugzilla/show_bug.cgi?id=10990
+ //
++// For RTOS environments (__HCRTOS__), force use of stdint.h since it's available
++#if defined(__HCRTOS__) && !defined(BOOST_HAS_STDINT_H)
++#  define BOOST_HAS_STDINT_H
++#endif
+ #if defined(BOOST_HAS_STDINT_H)            \
+   && (!defined(__GLIBC__)                  \
+       || defined(__GLIBC_HAVE_LONG_LONG)   \
+diff --git a/boost/detail/basic_pointerbuf.hpp b/boost/detail/basic_pointerbuf.hpp
+index a92a489..5584fd7 100644
+--- a/boost/detail/basic_pointerbuf.hpp
++++ b/boost/detail/basic_pointerbuf.hpp
+@@ -19,6 +19,7 @@
+ #endif
+ 
+ #include "boost/config.hpp"
++#include <limits.h>  // for CHAR_BIT (use limits.h which has proper adapter)
+ #include <streambuf>
+ 
+ namespace boost { namespace detail {
+diff --git a/boost/integer.hpp b/boost/integer.hpp
+index 6db0f76..d98ab51 100644
+--- a/boost/integer.hpp
++++ b/boost/integer.hpp
+@@ -17,6 +17,7 @@
+ 
+ #include <boost/integer_fwd.hpp>  // self include
+ 
++#include <climits>                  // for CHAR_BIT, INT_MAX, UINT_MAX, etc.
+ #include <boost/integer_traits.hpp>  // for boost::::boost::integer_traits
+ #include <boost/limits.hpp>          // for ::std::numeric_limits
+ #include <boost/cstdint.hpp>         // for boost::int64_t and BOOST_NO_INTEGRAL_INT64_T
+diff --git a/boost/integer_traits.hpp b/boost/integer_traits.hpp
+index aaaeed6..32c5a0e 100644
+--- a/boost/integer_traits.hpp
++++ b/boost/integer_traits.hpp
+@@ -20,7 +20,7 @@
+ #include <boost/limits.hpp>
+ 
+ // These are an implementation detail and not part of the interface
+-#include <limits.h>
++#include <climits>  // Use <climits> in C++ instead of <limits.h>
+ // we need wchar.h for WCHAR_MAX/MIN but not all platforms provide it,
+ // and some may have <wchar.h> but not <cwchar> ...
+ #if !defined(BOOST_NO_INTRINSIC_WCHAR_T) && (!defined(BOOST_NO_CWCHAR) || defined(sun) || defined(__sun) || defined(__QNX__))

@@ -1,0 +1,6 @@
+---- axs_bus_init Matches (5 in 4 files) ----
+axs_ts_probe in axs_core.c (AXS15260_Linux_Driver_Public_V2.2.7_20240703) :     err = axs_bus_init(ts_data);
+axs_ts_probe in axs_core.c (AXS15260_Linux_Driver_Public_V2.2.7_20240703) :     err = axs_bus_init(ts_data);
+axs_core.h (AXS15260_Linux_Driver_Public_V2.2.7_20240703) line 235 : int axs_bus_init(struct axs_ts_data *ts_data);
+axs_i2c.c (AXS15260_Linux_Driver_Public_V2.2.7_20240703) line 125 : int axs_bus_init(struct axs_ts_data *ts_data)
+axs_spi.c (AXS15260_Linux_Driver_Public_V2.2.7_20240703) line 139 : int axs_bus_init(struct axs_ts_data *ts_data)

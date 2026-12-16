@@ -1,0 +1,173 @@
+/**
+* @file
+* @brief                Hichip Cast Um Service
+* @par Copyright(c):    Hichip Semiconductor (c) 2023
+*/
+
+#ifndef __HSVC_CAST_ACAR_H__
+#define __HSVC_CAST_ACAR_H__
+
+#include "hsvc_com.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define HSVC_CAST_ACAR_SERVICE "CastAcar"
+
+typedef enum HsvcCastAcarMsgType {
+	HSVC_CAST_ACAR_MSG_OPEN_SESSION,
+	HSVC_CAST_ACAR_MSG_START_BT_SVC,
+	HSVC_CAST_ACAR_MSG_STOP_BT_SVC,
+	HSVC_CAST_ACAR_MSG_START_UM_SVC,
+	HSVC_CAST_ACAR_MSG_STOP_UM_SVC,
+	HSVC_CAST_ACAR_MSG_RESET_SVC,
+	HSVC_CAST_ACAR_MSG_STOP_PLAYING,
+	HSVC_CAST_ACAR_MSG_TRIGGER_START_PLAY,
+	HSVC_CAST_ACAR_MSG_TRIGGER_STOP_PLAY,
+	HSVC_CAST_ACAR_MSG_IS_WIRED_DEMO,
+	HSVC_CAST_ACAR_MSG_IS_WIRELESS_DEMO,
+	HSVC_CAST_ACAR_MSG_BACK_TO_HOME_MENU,
+	HSVC_CAST_ACAR_MSG_BACK_TO_ACAR,
+	HSVC_CAST_ACAR_MSG_TAKE_VIDEO,
+	HSVC_CAST_ACAR_MSG_UNTAKE_VIDEO,
+	HSVC_CAST_ACAR_MSG_TAKE_AUDIO,
+	HSVC_CAST_ACAR_MSG_UNTAKE_AUDIO,
+	HSVC_CAST_ACAR_MSG_SET_RESOLUTION,
+	HSVC_CAST_ACAR_MSG_SET_SCREEN_VERTICAL,
+	HSVC_CAST_ACAR_MSG_SET_TOUCH_ENABLE,
+	HSVC_CAST_ACAR_MSG_AUDIO_FOCUS,
+	HSVC_CAST_ACAR_MSG_SET_AUDIO_OUTPUT_MODE,
+	HSVC_CAST_ACAR_MSG_SET_DRIVER_POSITION,
+	HSVC_CAST_ACAR_MSG_SEND_BUTTON_EVENT,
+	HSVC_CAST_ACAR_MSG_SET_VIDEO_DENSITY,
+} HsvcCastAcarMsgType;
+
+typedef enum {
+	HSVC_CAST_ACAR_NOTIFY_WIRELESS_STOPPED,
+	HSVC_CAST_ACAR_NOTIFY_MIRROR_START,
+	HSVC_CAST_ACAR_NOTIFY_MIRROR_STOP,
+	HSVC_CAST_ACAR_NOTIFY_REPROJECTING,
+	HSVC_CAST_ACAR_NOTIFY_REPROJECT_TCP_CANDIDATE,
+	HSVC_CAST_ACAR_NOTIFY_REPROJECT_SESSION_ESTABLISHING,
+	HSVC_CAST_ACAR_NOTIFY_REPROJECT_SESSION_ESTABLISHED,
+	HSVC_CAST_ACAR_NOTIFY_REPROJECT_FAILED,
+	HSVC_CAST_ACAR_NOTIFY_AUTH_PASS,
+	HSVC_CAST_ACAR_NOTIFY_AUTH_FAIL,
+	HSVC_CAST_ACAR_NOTIFY_IDENT_FAIL,
+	HSVC_CAST_ACAR_NOTIFY_USB_DEVICE_ADD,
+	HSVC_CAST_ACAR_NOTIFY_USB_DEVICE_REMOVE,
+	HSVC_CAST_ACAR_NOTIFY_INVALID_CERT_WIRED,
+	HSVC_CAST_ACAR_NOTIFY_INVALID_CERT_WIRELESS,
+	HSVC_CAST_ACAR_NOTIFY_BACK_TO_HOME_MENU,
+	HSVC_CAST_ACAR_NOTIFY_PHONE_CALL,
+	HSVC_CAST_ACAR_NOTIFY_PHONE_CALL_STOP,
+	HSVC_CAST_ACAR_NOTIFY_OWNERSHIP_PHONE,
+	HSVC_CAST_ACAR_NOTIFY_TIME_UPDATE,
+	HSVC_CAST_ACAR_NOTIFY_USB_SESSION_START,
+	HSVC_CAST_ACAR_NOTIFY_TCP_SESSION_START,
+	HSVC_CAST_ACAR_NOTIFY_START_FIRST_FRAME_DISP
+} HsvcCastAcarNotifyType;
+
+typedef enum {
+	HSVC_CAST_ACAR_AUDIO_FOCUS_NATIVE = 0,          /* LOSS_TRANSIENT: HU briefly takes audio */
+	HSVC_CAST_ACAR_AUDIO_FOCUS_PROJECTED = 1,       /* GAIN: media projected to HU */
+} HsvcCastAcarAudioFocusMode;
+
+typedef enum {
+	HSVC_CAST_ACAR_AUDIO_FOCUS_TYPE_MEDIA = 0,      /* Media audio */
+	HSVC_CAST_ACAR_AUDIO_FOCUS_TYPE_GUIDANCE = 1,   /* Guidance audio */
+	HSVC_CAST_ACAR_AUDIO_FOCUS_TYPE_SYSTEM = 2,     /* System audio */
+	HSVC_CAST_ACAR_AUDIO_FOCUS_TYPE_ALL = 3,        /* All audio channels */
+} HsvcCastAcarAudioFocusType;
+
+/* Steady-state media output ownership; survives re-projection. */
+typedef enum {
+	HSVC_CAST_ACAR_AUDIO_OUTPUT_CAR = 0,             /* Media on HU via AA */
+	HSVC_CAST_ACAR_AUDIO_OUTPUT_PHONE = 1,           /* Media on MD via AA */
+} HsvcCastAcarAudioOutputMode;
+
+typedef enum {
+	HSVC_CAST_ACAR_DRIVER_POSITION_LEFT = 0,      /* Media audio */
+	HSVC_CAST_ACAR_DRIVER_POSITION_RIGHT = 1,   /* Guidance audio */
+	HSVC_CAST_ACAR_DRIVER_POSITION_CENTER = 2,     /* System audio */
+	HSVC_CAST_ACAR_DRIVER_POSITION_UNKNOWN = 3,        /* All audio channels */
+} HsvcCastAcarDriverPositionType;
+
+/*
+ * Car-side (HU) button codes for Android Auto.
+ * Values MUST stay 1:1 with hccast_acar_key_e (cast_acar.c forwards
+ * req->code verbatim to hccast_acar_hid_button_send_ex).
+ */
+typedef enum {
+	HSVC_CAST_ACAR_BUTTON_NONE = 0,
+	HSVC_CAST_ACAR_BUTTON_PLAY_PAUSE = 1,
+	HSVC_CAST_ACAR_BUTTON_MEDIA_STOP = 2,
+	HSVC_CAST_ACAR_BUTTON_MEDIA_FAST_FORWARD = 3,
+	HSVC_CAST_ACAR_BUTTON_PREV = 4,
+	HSVC_CAST_ACAR_BUTTON_NEXT = 5,
+	HSVC_CAST_ACAR_BUTTON_VOLUME_UP = 6,
+	HSVC_CAST_ACAR_BUTTON_VOLUME_DOWN = 7,
+	HSVC_CAST_ACAR_BUTTON_HOME = 8,
+	HSVC_CAST_ACAR_BUTTON_PHONE = 9,
+	HSVC_CAST_ACAR_BUTTON_CALL_END = 10,
+	HSVC_CAST_ACAR_BUTTON_UP = 11,
+	HSVC_CAST_ACAR_BUTTON_DOWN = 12,
+	HSVC_CAST_ACAR_BUTTON_LEFT = 13,
+	HSVC_CAST_ACAR_BUTTON_RIGHT = 14,
+	HSVC_CAST_ACAR_BUTTON_ENTER = 15,
+	HSVC_CAST_ACAR_BUTTON_BACK = 16,
+	HSVC_CAST_ACAR_BUTTON_SEARCH = 17,
+	HSVC_CAST_ACAR_BUTTON_MEDIA = 18,       /* AA-only KEYCODE_MEDIA (65537) */
+	HSVC_CAST_ACAR_BUTTON_NAVIGATION = 19,  /* AA-only KEYCODE_NAVIGATION (65538) */
+	HSVC_CAST_ACAR_BUTTON_RADIO = 20,       /* AA-only KEYCODE_RADIO (65539) */
+	HSVC_CAST_ACAR_BUTTON_TEL = 21,         /* AA-only KEYCODE_TEL (65540) */
+} HsvcCastAcarButtonEventType;
+
+typedef struct {
+	HsvcCastAcarAudioFocusMode mode;
+	HsvcCastAcarAudioFocusType type;
+} HsvcCastAcarAudioFocusReq;
+
+typedef struct {
+	HsvcCastAcarAudioOutputMode mode;
+} HsvcCastAcarAudioOutputModeReq;
+
+typedef struct {
+	HsvcCastAcarDriverPositionType type;
+} HsvcCastAcarDriverPositionReq;
+
+
+typedef struct {
+	HsvcCastAcarButtonEventType code;
+	bool pressed;
+	bool longpress;
+} HsvcCastAcarButtonEventReq;
+
+typedef struct {
+	bool isDst;
+	int timeZoneOffsetSec;
+	unsigned long long utcTime;
+} HsvcCastAcarTime;
+
+typedef struct {
+	int width;
+	int height;
+} HsvcCastAcarRes;
+
+typedef struct {
+	int density;
+} HsvcCastAcarVideoDensityReq;
+
+typedef struct {
+	HsvcCastAcarNotifyType notifyType;
+	union {
+		HsvcCastAcarTime timeInfo;
+	};
+} HsvcCastAcarNotifyTopic;
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

@@ -1,0 +1,206 @@
+&mipi {
+	reg = <0xb884A000 0x300>, <0xb8800444 0x8>,<0xb8800080 0x8>;
+
+	/*
+	 * MIPI_COLOR_RGB565_0	=	0
+	 * MIPI_COLOR_RGB565_1	=	1
+	 * MIPI_COLOR_RGB565_2	=	2
+	 * MIPI_COLOR_RGB666_0	=	3
+	 * MIPI_COLOR_RGB666_1	=	4
+	 * MIPI_COLOR_RGB888	=	5
+	 */
+	dsi,format =<5>;
+
+	dsi,lanes = <4>;
+
+	/*
+	 * bit 6:5 :Generic interface read-back Virtual Channel identification.
+	 * bit 4 :Enables CRC reception and error reporting.
+	 * bit 3 :Enables ECC reception, error correction and reporting
+	 * bit 2 :MIPI_Bus_Turn_request.
+	 * bit 1 :Enables EOTp reception.
+	 * bit 0 :Enables EOTp transmission.
+	 */
+	dsi,cfg = <0x1c>;
+
+	/* If there is no "dsi,flags", "dsi,flags" = <0x3FD>;
+	 * bit 11: Enables the request for an acknowledge response at the end of a fram
+	 * bit 10: Enables the transmission of null packets in the HACT period
+	 * bit 9:  Enables the transmission of multi video packets in the HACT period
+	 * bit 8:  Enables return to Low Power inside HFP period when timing allows.
+	 * bit 7:  Enables return to Low Power inside HBP period when timing allows
+	 * bit 6:  Enables return to Low Power inside VACT period when timing allows.
+	 * bit 5:  Enables return to Low Power inside VFP period when timing allows
+	 * bit 4:  Enables return to Low Power inside VBP period when timing allows
+	 * bit 3:  Enables return to Low Power inside VSA period when timing allows
+	 * bit 2:1 Selects video mode transmission type. 0: Non-burst with Sync pulses; 1: Non-burst with Sync events; 2-3: Burst with Sync pulses.
+	 * bit 0:  Enables DPI Video mode transmission.
+	 */
+	dsi,flags = <0x3FD>;
+
+	/*
+	 * 0: MIPI_DRIVE_STRENGTH_MIDIMUN,
+	 * 1: MIPI_DRIVE_STRENGTH_MIDDLE,
+	 * 2: MIPI_DRIVE_STRENGTH_BIGGER, default
+	 * 3: MIPI_DRIVE_STRENGTH_MAXIMUM,
+	*/
+	mipi-drive-strength = <2>;
+
+	/*
+	 * bit 4 : MIPI_DSI_DATA3_LANE_NP_SWAP
+	 * bit 3 : MIPI_DSI_DATA2_LANE_NP_SWAP
+	 * bit 2 : MIPI_DSI_DATA1_LANE_NP_SWAP
+	 * bit 1 : MIPI_DSI_DATA0_LANE_NP_SWAP
+	 * bit 0 : MIPI_DSI_CLOCK_LANE_NP_SWAP
+	 */
+
+	dsi,swap = <0x0>;
+	/*
+	 * 0: E_SRC_SEL_FXDE = 0
+	 * 1: E_SRC_SEL_4KDE
+	 * 2: E_SRC_SEL_HDMI_RX
+	 */
+	src-sel = <CONFIG_DE4K_OUTPUT_SUPPORT>;
+	clock-frequency = <0>;
+	//status = "okay";
+};
+
+&DE {
+	tvtype = <15>;
+	VPInitInfo {
+		rgb-cfg{
+			b-rgb-enable = <1>;
+			/*
+			 * 0: MODE_PRGB
+			 * 1: MODE_SRGB
+			 */
+			rgb-mode = <0>;
+			/*
+			 * 0: MODE_PRGB_888_10bit
+			 * 1: MODE_PRGB_666
+			 */
+			prgb-mode = <0>;
+			lcd-width = <1024>;
+			timing-para {
+				/* bool type, 0 or 1*/
+				b-enable = <1>;
+
+				h-display_len = <0>;
+				v-display_len = <0>;
+
+				/*
+				 * VPO_RGB_CLOCK_27M = 1,
+				 * VPO_RGB_CLOCK_33M = 2,
+				 * VPO_RGB_CLOCK_49M = 3,
+				 * VPO_RGB_CLOCK_66M = 4,
+				 * VPO_RGB_CLOCK_74M = 5,
+				 * VPO_RGB_CLOCK_85M = 6,
+				 * VPO_RGB_CLOCK_108M = 7,
+				 * VPO_RGB_CLOCK_6_6M = 8,
+				 * VPO_RGB_CLOCK_9M = 9,
+				 * VPO_RGB_CLOCK_39_6M = 10,
+				 * VPO_RGB_CLOCK_74_25M = 11,
+				 * VPO_RGB_CLOCK_148_5M = 12,
+				 * VPO_RGB_CLOCK_54M = 13,
+				 * VPO_RGB_CLOCK_132M = 14,//H1600
+				 * VPO_RGB_CLOCK_297M = 15,//H1600 only De4k
+				 * VPO_RGB_CLOCK_DPLL = 0xFF,//H1600
+				*/
+				output-clock = <3>;
+
+				h-total-len = <1224>;
+				v-total-len = <670>;
+
+				h-active-len = <1024>;
+				v-active-len = <600>;
+
+				h-front-len = <184>;
+				h-sync-len = <6>;
+				h-back-len = <10>;
+
+				v-front-len = <22>;
+				v-sync-len = <28>;
+				v-back-len = <20>;
+
+				/* bool type, 0 or 1*/
+				h-sync-level = <1>;
+				/* bool type, 0 or 1*/
+				v-sync-level = <1>;
+
+				/* bool type, 0 or 1*/
+				active-polarity = <1>;
+				frame-rate = <60000>;
+
+				/*
+				31	De_dig_pll_en
+				25:16	DE_DIG_PLL_M_ctrl
+				13:8	DE_DIG_PLL_N_ctrl
+				5:0	DE_DIG_PLL_L_ctrl
+				de_digpll_clock = 24 *(M+1)/((N+1)*(L+1))
+				*/
+				dpll-clock-reg-value = <0x0>;
+			};
+		};
+	};
+};
+
+&mipi{
+	panel-init-sequence = [
+		15 00 02 30 00
+		39 00 05 F7 49 61 02 00
+		15 00 02 30 01
+		15 00 02 04 0C
+		15 00 02 0B 10
+		15 00 02 1F 05
+		15 00 02 23 38
+		15 00 02 28 18
+		15 00 02 29 29
+		15 00 02 2A 01
+		15 00 02 2B 29
+		15 00 02 2C 01
+		15 00 02 30 02
+		15 00 02 00 05
+		15 00 02 01 22
+		15 00 02 02 08
+		15 00 02 03 12
+		15 00 02 04 16
+		15 00 02 05 64
+		15 00 02 06 00
+		15 00 02 07 00
+		15 00 02 08 78
+		15 00 02 09 00
+		15 00 02 0A 04
+		39 00 0C 0B 16 17 0B 0D 0D 0D 11 10 07 07 09
+		39 00 0C 0C 09 1E 1E 1C 1C 0D 0D 0D 0D 0D 0D
+		39 00 0C 0D 0A 05 0B 0D 0D 0D 11 10 06 06 08
+		39 00 0C 0E 08 1F 1F 1D 1D 0D 0D 0D 0D 0D 0D
+		39 00 0C 0F 0A 05 0D 0B 0D 0D 11 10 1D 1D 1F
+		39 00 0C 10 1F 08 08 06 06 0D 0D 0D 0D 0D 0D
+		39 00 0C 11 16 17 0D 0B 0D 0D 11 10 1C 1C 1E
+		39 00 0C 12 1E 09 09 07 07 0D 0D 0D 0D 0D 0D
+		39 00 05 13 00 00 00 00
+		39 00 05 14 00 00 41 41
+		39 00 05 15 00 00 00 00
+		15 00 02 17 00
+		15 00 02 18 85
+		39 00 03 19 06 09
+		39 00 03 1A 05 08
+		39 00 03 1B 0A 04
+		15 00 02 26 00
+		15 00 02 27 00
+		15 00 02 30 06
+		39 00 0F 12 3F 27 28 35 1B 17 16 13 10 01 23 1B 10 30
+		39 00 0F 13 3F 27 28 35 1D 18 16 13 10 02 24 1B 10 30
+		15 00 02 30 0A
+		15 00 02 02 4F
+		15 00 02 0B 40
+		15 00 02 30 0D
+		15 00 02 10 05
+		15 00 02 11 0C
+		15 00 02 12 05
+		15 00 02 13 0C
+		15 00 02 30 00
+		05 78 02 11 00
+		05 14 02 29 00
+	];
+};

@@ -1,0 +1,4 @@
+menuconfig BR2_PACKAGE_APPS_HCAUTH
+	bool "hcauth"
+	select BR2_PACKAGE_HCFOTA
+

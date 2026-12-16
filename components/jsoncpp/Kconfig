@@ -1,0 +1,7 @@
+config BR2_PACKAGE_JSONCPP
+	bool "jsoncpp"
+	depends on BR2_INSTALL_LIBSTDCPP
+	help
+	  JsonCpp is a C++ library for manipulating JSON values.
+
+	  https://github.com/open-source-parsers/jsoncpp

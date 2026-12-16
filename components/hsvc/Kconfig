@@ -1,0 +1,751 @@
+menuconfig BR2_PACKAGE_HSVC
+	bool "Hichip Services"
+	select BR2_PACKAGE_SAMGR
+	select BR2_PACKAGE_HUDI
+	default n
+
+if BR2_PACKAGE_HSVC
+
+choice
+	prompt "HSVC Log Level"
+	default BR2_PACKAGE_HSVC_LOG_LEVEL_3
+	config BR2_PACKAGE_HSVC_LOG_LEVEL_0
+		bool "Log Level FATAL"
+	config BR2_PACKAGE_HSVC_LOG_LEVEL_1
+		bool "Log Level ERROR"
+	config BR2_PACKAGE_HSVC_LOG_LEVEL_2
+		bool "Log Level WARNING"
+	config BR2_PACKAGE_HSVC_LOG_LEVEL_3
+		bool "Log Level NOTICE"
+	config BR2_PACKAGE_HSVC_LOG_LEVEL_4
+		bool "Log Level INFO"
+	config BR2_PACKAGE_HSVC_LOG_LEVEL_5
+		bool "Log Level DEBUG"
+	config BR2_PACKAGE_HSVC_LOG_LEVEL_6
+		bool "Log Level SPEW"
+	config BR2_PACKAGE_HSVC_LOG_LEVEL_7
+		bool "Log Level FLOOD"
+endchoice
+config BR2_PACKAGE_HSVC_LOG_LEVEL
+	int
+	range 0 7
+	default 0 if BR2_PACKAGE_HSVC_LOG_LEVEL_0
+	default 1 if BR2_PACKAGE_HSVC_LOG_LEVEL_1
+	default 2 if BR2_PACKAGE_HSVC_LOG_LEVEL_2
+	default 3 if BR2_PACKAGE_HSVC_LOG_LEVEL_3
+	default 4 if BR2_PACKAGE_HSVC_LOG_LEVEL_4
+	default 5 if BR2_PACKAGE_HSVC_LOG_LEVEL_5
+	default 6 if BR2_PACKAGE_HSVC_LOG_LEVEL_6
+	default 7 if BR2_PACKAGE_HSVC_LOG_LEVEL_7
+
+config BR2_PACKAGE_HSVC_COMM_GBK
+	bool "GBK encoder support"
+	default y
+
+menuconfig BR2_PACKAGE_HSVC_FMGR
+	bool "file manager"
+	default y
+	help
+	  Support file manager services
+
+if BR2_PACKAGE_HSVC_FMGR
+config BR2_PACKAGE_HSVC_FMGR_MAX_FILES
+	int "max file numbers"
+	default 1000
+
+config BR2_PACKAGE_HSVC_FMGR_VIDEO_EXT
+	string "video extensions"
+	default "mov mp4 3gp 3g2 dmskm skm k3g qt mj2 psp m4b ism ismv f4v iso m4b asf wmv avi avs amv duk flv kux mkv mk3d mks webm mpeg mpg dat vob dvd dv m1v pss pmf ts m2t m2ts mts rm rmvb ram ogm swf dv nuv gxf mxf mpc h264 vc1 m4v tp trp evo asx mtv"
+	help
+	  Specify the supported video file extensions
+
+config BR2_PACKAGE_HSVC_FMGR_MUSIC_EXT
+	string "music extensions"
+	default "dsf m4a isma wma fla mka aob ra ogg spx mp3 aa act aif aiff wav ape aac adts flac ac3 eac3 amr au caf gsm htk ircam mlp nist pvf paf rso voc fap qcp tak oma w64 wv tta mp2 mid dts opus"
+	help
+	  Specify the supported music file extensions
+
+config BR2_PACKAGE_HSVC_FMGR_SUBTT_EXT
+	string "subtitle extensions"
+	default "ass ssa idx sub smi sami txt mpl2 srt vtt lrc mpl"
+	help
+	  Specify the supported music file extensions
+
+config BR2_PACKAGE_HSVC_FMGR_PHOTO_EXT
+	string "photo extensions"
+	default "jpg jpe jpeg bmp gif png tga ico webp tiff tif targa"
+	help
+	  Specify the supported photo file extensions
+
+config BR2_PACKAGE_HSVC_FMGR_TXT_EXT
+	string "txt extensions"
+	default "txt"
+	help
+	  Specify the supported txt file extensions
+
+config BR2_PACKAGE_HSVC_FMGR_EBOOK_EXT
+	string "ebook extensions"
+	default "txt epub mobi pdf fb2 html"
+	help
+	  Specify the supported ebook file extensions
+endif
+
+menuconfig BR2_PACKAGE_HSVC_AV
+	bool "av player manager"
+	default y
+
+if BR2_PACKAGE_HSVC_AV
+config BR2_PACKAGE_HSVC_AV_TRANSCODE_ASYNC_QUEUE_SIZE
+	int "transcode queue size"
+	default 36
+	help
+	  Specify the supported ebook file extensions
+
+config BR2_PACKAGE_HSVC_AV_ENABLE_PHOTO_EFFECT_PIPELINE
+	bool "photo effect pipeline"
+	default n
+	help
+	  Enable the GE-based photo effect pipeline and render photos through fb0.
+
+config BR2_PACKAGE_HSVC_AV_ENABLE_PHOTO_PRELOAD
+	bool "photo neighbour preload"
+	depends on BR2_PACKAGE_HSVC_AV_ENABLE_PHOTO_EFFECT_PIPELINE
+	default n
+	help
+	  Keep the previous and next still photo decoded in mmz so a swipe can
+	  start its transition without waiting for decode. Uses up to three
+	  BGRA buffers; disable it when mmz is tight.
+endif
+
+config BR2_PACKAGE_HSVC_PROPERTY
+	bool "property service"
+	select BR2_PACKAGE_HUDI_PERSISTENTMEM
+	default y
+
+config BR2_PACKAGE_HSVC_AUDIOMGR
+	bool "audio manager"
+	select BR2_PACKAGE_HUDI_PERSISTENTMEM
+	default y
+
+config BR2_PACKAGE_HSVC_AUDIODEC
+	bool "audio decoder"
+	default n
+
+menuconfig BR2_PACKAGE_HSVC_BT
+	bool "bluetooth"
+	select BR2_PACKAGE_HUDI_BLUETOOTH
+	select BR2_PACKAGE_PREBUILTS_LIBHIDALGO
+	default y
+
+if BR2_PACKAGE_HSVC_BT
+	config BR2_PACKAGE_HSVC_BT_MAX_SAVED_DEVICE
+		int "max saved device"
+		default 3
+
+	config BR2_PACKAGE_HSVC_BT_AC6956CGX
+		bool "ac6956cgx"
+		default n
+
+	config BR2_PACKAGE_HSVC_BT_AC6955FGX
+		bool "ac6955fgx"
+		default n
+
+	config BR2_PACKAGE_HSVC_BT_AC632GX
+		bool "ac632gx"
+		default n
+
+	config BR2_PACKAGE_HSVC_BT_AB5301
+		bool "ab5301"
+		default n
+
+	config BR2_PACKAGE_HSVC_BT_AC695GX
+		bool "ac695gx"
+		default n
+
+	config BR2_PACKAGE_HSVC_BT_AC6951C
+		bool "ac6951c"
+		default n
+
+	config BR2_PACKAGE_HSVC_BT_AB5602
+		bool "ab5602"
+		default n
+
+	config BR2_PACKAGE_HSVC_BT_AC6966YY
+		bool "ac6966yy"
+		default n
+
+	config BR2_PACKAGE_HSVC_BT_AC6956FGX
+		bool "ac6956fgx"
+		default n
+
+	config BR2_PACKAGE_HSVC_BT_AC6966B
+		bool "ac6966b"
+		default n
+
+	config BR2_PACKAGE_HSVC_BT_HBT_USB
+		bool "hbt usb backend"
+		select BR2_PACKAGE_BLUETOOTH_HBT_USB_BACKEND
+		default n
+
+endif
+
+menuconfig BR2_PACKAGE_HSVC_CAST
+	bool "cast services"
+	default n
+	help
+	  Support cast services
+
+if BR2_PACKAGE_HSVC_CAST
+	menu "Cast configuration"
+		config BR2_PACKAGE_HSVC_CAST_PHOTO_DETECT
+			bool "cast photo screen detect enable"
+			default n
+			help
+				Enable photo screen detect feature for aircast, miracast and iumcast
+	endmenu
+
+	config BR2_PACKAGE_HSVC_CAST_AIR
+		bool "cast air services"
+		select BR2_PACKAGE_HCCAST2_AIRCAST
+		select BR2_PACKAGE_HCCAST2_WIRELESS
+		default n
+		help
+			Support cast services
+
+		if BR2_PACKAGE_HSVC_CAST_AIR
+			menuconfig BR2_PACKAGE_HSVC_CAST_AIRP2P
+				bool "cast airp2p services"
+				select BR2_PACKAGE_HCCAST2_AIRP2P_SUPPORT
+				select BR2_PACKAGE_HCCAST2_WIRELESS
+				default n
+				help
+					Support cast services
+
+			if BR2_PACKAGE_HSVC_CAST_AIRP2P
+				config BR2_PACKAGE_HSVC_CAST_AIRP2P_PIN
+					string "pin code"
+					default "1234"
+
+				config BR2_PACKAGE_HSVC_CAST_AIRP2P_CH
+					int "discover channel"
+					default 149
+			endif
+		endif
+
+	config BR2_PACKAGE_HSVC_CAST_DLNA
+		bool "cast dlna services"
+		select BR2_PACKAGE_HCCAST2_DLNA
+		select BR2_PACKAGE_HCCAST2_WIRELESS
+		default n
+		help
+			Support cast services
+
+	config BR2_PACKAGE_HSVC_CAST_DIAL
+		bool "cast dial services"
+		depends on BR2_PACKAGE_HSVC_CAST_DLNA
+		select BR2_PACKAGE_HCCAST2_DIAL
+		select BR2_PACKAGE_HCCAST2_WIRELESS
+		default n
+		help
+			Support cast services
+
+	config BR2_PACKAGE_HSVC_CAST_MIRACAST
+		bool "cast miracast services"
+		select BR2_PACKAGE_HCCAST2_MIRACAST
+		select BR2_PACKAGE_HCCAST2_WIRELESS
+		default n
+		help
+			Support cast services
+	
+	menuconfig BR2_PACKAGE_HSVC_CAST_HCLINK
+		bool "cast hclink services"
+		select BR2_PACKAGE_HCCAST2_HCLINK
+		select BR2_PACKAGE_HCCAST2_WIRELESS
+		default n
+		help
+			Support cast services
+
+		if BR2_PACKAGE_HSVC_CAST_HCLINK
+			menu "Hclink configuration"
+				config BR2_PACKAGE_HSVC_CAST_HCLINK_PACKAGE_URL
+					string "Hclink package url"
+					default "https://apk.hichiptech.com/apk/download/hclink/?version=1.2.0"
+			endmenu
+		endif	
+
+	menuconfig BR2_PACKAGE_HSVC_CAST_USBMIRROR
+		bool "cast usbmirror services"
+		select BR2_PACKAGE_LIBUSB
+		select BR2_PACKAGE_HCCAST2_USBMIRROR
+		default n
+		help
+			Support cast services
+	
+		if BR2_PACKAGE_HSVC_CAST_USBMIRROR
+			menu "Um configuration"
+				config BR2_PACKAGE_HSVC_CAST_UM_SLAVE
+					bool "cast usbmirror slave mode enable"
+					select BR2_PACKAGE_HCCAST2_USBMIRROR_SLAVE
+					default n
+					help
+						Enable UM (IUM/AUM) usb slave mode via functionfs gadget
+			endmenu
+
+			menu "Aum configuration"
+				config BR2_PACKAGE_HSVC_CAST_AUM_AOA_DESC
+					string "Aum aoa desc"
+					default "ElfCast-Screen_Mirror"
+
+				config BR2_PACKAGE_HSVC_CAST_AUM_PACKAGE_URL
+					string "Aum package url"
+					default "https://apk.hichiptech.com/apk/download/hccast/?version=3.4.0"
+			endmenu
+		endif
+
+	menuconfig BR2_PACKAGE_HSVC_CAST_ICAR
+		bool "cast icar services"
+		select BR2_PACKAGE_HCCAST2_HCAR
+		select BR2_PACKAGE_HCCAST2_HCAR_CP
+		default n
+		help
+			Support cast services
+
+		if BR2_PACKAGE_HSVC_CAST_ICAR
+			choice
+				prompt "ICar feature mode"
+				default BR2_PACKAGE_HSVC_CAST_ICAR_WIRELESS_AND_WIRED
+
+				config BR2_PACKAGE_HSVC_CAST_ICAR_WIRELESS_ONLY
+					bool "Wireless only"
+					select BR2_PACKAGE_HCCAST2_WIRELESS
+
+				config BR2_PACKAGE_HSVC_CAST_ICAR_WIRED_ONLY
+					bool "Wired only"
+
+				config BR2_PACKAGE_HSVC_CAST_ICAR_WIRELESS_AND_WIRED
+					bool "Wireless and wired"
+					select BR2_PACKAGE_HCCAST2_WIRELESS
+			endchoice
+
+			config BR2_PACKAGE_HSVC_NETMGR_ICAR_PREFIX
+				string "ICar device name prefix"
+				default "Hcar"
+
+			config BR2_PACKAGE_HSVC_NETMGR_ICAR_I2C_DEV
+				string "ICar auth i2c dev"
+				default "/dev/i2c3"
+
+			config BR2_PACKAGE_HSVC_NETMGR_ICAR_I2C_DEV_ADDR
+				hex "ICar auth i2c dev address"
+				default 0x11
+
+			menu "ICar video configuration"
+				config BR2_PACKAGE_HSVC_ICAR_WIDTH_RES
+					int "ICar video width res"
+					default 1024
+
+				config BR2_PACKAGE_HSVC_ICAR_HEIGHT_RES
+					int "ICar video height res"
+					default 600
+
+				config BR2_PACKAGE_HSVC_ICAR_FPS
+					int "ICar video fps"
+					default 30
+			endmenu
+
+		endif
+
+		menuconfig BR2_PACKAGE_HSVC_ICAR_AUTH_INSIDE
+			bool "ICar auth inside"
+			depends on BR2_PACKAGE_HSVC_CAST_ICAR
+			default n
+
+		if BR2_PACKAGE_HSVC_ICAR_AUTH_INSIDE
+			config BR2_PACKAGE_HSVC_ICAR_AUTH_CERT_PATH
+				string "ICar auth certificate file path"
+				default "/hcdemo_files/icar_auth_cert.der"
+
+			config BR2_PACKAGE_HSVC_ICAR_AUTH_KEY_PATH
+				string "ICar auth key file path"
+				default "/hcdemo_files/icar_auth_key.der"
+
+			config BR2_PACKAGE_HSVC_ICAR_AUTH_INSIDE_ENC
+				bool "ICar auth data encrypted"
+				help
+				  The auth certificate/key files are encrypted
+		endif
+
+		menuconfig BR2_PACKAGE_HSVC_CAST_ICAR_ICON
+			bool "ICar icon configuration"
+			depends on BR2_PACKAGE_HSVC_CAST_ICAR
+			default y
+
+		if BR2_PACKAGE_HSVC_CAST_ICAR_ICON
+			config BR2_PACKAGE_HSVC_ICAR_ICON_PATH
+				string "ICar icon path"
+				default "/hcdemo_files/icar_home.png"
+
+			config BR2_PACKAGE_HSVC_ICAR_ICON_NAME
+				string "ICar icon name"
+				default "Home"
+		endif
+
+	menuconfig BR2_PACKAGE_HSVC_CAST_ACAR
+		bool "cast acar services"
+		select BR2_PACKAGE_HCCAST2_HCAR
+		select BR2_PACKAGE_HCCAST2_HCAR_AA
+		default n
+		help
+			Support cast services
+
+		if BR2_PACKAGE_HSVC_CAST_ACAR
+			choice
+				prompt "ACar feature mode"
+				default BR2_PACKAGE_HSVC_CAST_ACAR_WIRELESS_AND_WIRED
+
+				config BR2_PACKAGE_HSVC_CAST_ACAR_WIRELESS_ONLY
+					bool "Wireless only"
+					select BR2_PACKAGE_HCCAST2_WIRELESS
+
+				config BR2_PACKAGE_HSVC_CAST_ACAR_WIRED_ONLY
+					bool "Wired only"
+
+				config BR2_PACKAGE_HSVC_CAST_ACAR_WIRELESS_AND_WIRED
+					bool "Wireless and wired"
+					select BR2_PACKAGE_HCCAST2_WIRELESS
+			endchoice
+		endif
+
+	menuconfig BR2_PACKAGE_HSVC_CAST_HID
+		bool "cast hid services"
+		select BR2_PACKAGE_PREBUILTS_LIBHIDALGO
+		select BR2_PACKAGE_PREBUILTS_USBGADGETDRIVER
+		select BR2_PACKAGE_PREBUILTS_USBDRIVER_HID
+		default n
+		help
+			Support cast hid remote ctrl services
+
+		choice
+			prompt "Support HID Touch Type"
+			default BR2_PACKAGE_HSVC_CAST_HID_NONE_TOUCH
+			depends on BR2_PACKAGE_HSVC_CAST_HID
+
+		config BR2_PACKAGE_HSVC_CAST_HID_NONE_TOUCH
+			bool "None"
+			depends on BR2_PACKAGE_HSVC_CAST_HID
+			help
+				Support hid keyboard/mouse/function key back control in cast hid services
+
+		config BR2_PACKAGE_HSVC_CAST_HID_SINGLE_TOUCH
+			bool "Single"
+			depends on BR2_PACKAGE_HSVC_CAST_HID
+			help
+				Support hid single point touch back control in cast hid services
+
+		config BR2_PACKAGE_HSVC_CAST_HID_MULTI_TOUCH
+			bool "Multi"
+			depends on BR2_PACKAGE_HSVC_CAST_HID
+			help
+				Support hid 2 point touch back control in cast hid services
+		endchoice
+
+endif
+
+config BR2_PACKAGE_HSVC_DISPLAYMGR
+	bool "display manager"
+	select BR2_PACKAGE_HUDI_SCREEN
+	default y
+
+config BR2_PACKAGE_HSVC_FOTA
+	bool "fota"
+	default y
+
+menuconfig BR2_PACKAGE_HSVC_NETMGR
+	bool "net manager"
+	select BR2_PACKAGE_HCCAST2
+	select BR2_PACKAGE_HCCAST2_NET
+	select BR2_PACKAGE_LIBUSB
+	default y
+
+if BR2_PACKAGE_HSVC_NETMGR
+	config BR2_PACKAGE_HSVC_NETMGR_AUTO_ACTIVE
+	bool "auto active"
+	default n
+
+	config BR2_PACKAGE_HSVC_NETMGR_MAX_SAVED_AP
+	int "max saved AP"
+	default 5
+
+	config BR2_PACKAGE_HSVC_NETMGR_AP_PREFIX
+	string "AP host name prefix"
+	default "Hccast"
+
+	config BR2_PACKAGE_HSVC_NETMGR_AP_HOST
+	string "AP host ip address"
+	default "192.168.68.1"
+
+	config BR2_PACKAGE_HSVC_NETMGR_AP_PWD
+	string "AP passwd"
+	default "12345678"
+
+	choice
+	prompt "AP mode"
+	default BR2_PACKAGE_HSVC_NETMGR_AP_MODE_1
+	config BR2_PACKAGE_HSVC_NETMGR_AP_MODE_1
+		bool "2.4GHz"
+	config BR2_PACKAGE_HSVC_NETMGR_AP_MODE_2
+		bool "5GHz"
+	endchoice
+
+	config BR2_PACKAGE_HSVC_NETMGR_AP_MODE
+	int
+	default 1 if BR2_PACKAGE_HSVC_NETMGR_AP_MODE_1
+	default 2 if BR2_PACKAGE_HSVC_NETMGR_AP_MODE_2
+
+	config BR2_PACKAGE_HSVC_NETMGR_AP_24G_CH
+	int "AP 24g channel"
+	default 1
+
+	config BR2_PACKAGE_HSVC_NETMGR_AP_5G_CH
+	int "AP 5g channel"
+	default 36
+
+	config BR2_PACKAGE_HSVC_NETMGR_AP_IP_POOL_START
+	string "AP ip pool start"
+	default "192.168.68.10"
+
+	config BR2_PACKAGE_HSVC_NETMGR_AP_IP_POOL_END
+	string "AP ip pool end"
+	default "192.168.68.20"
+
+endif
+
+config BR2_PACKAGE_HSVC_SYSMGR
+	bool "sys manager"
+	select BR2_PACKAGE_HUDI_POWER
+	default y
+
+config BR2_PACKAGE_HSVC_VIDEOMGR
+	bool "video manager"
+	default y
+
+menuconfig BR2_PACKAGE_HSVC_IPTVMGR
+	bool "iptv manager"
+	select BR2_PACKAGE_HCCAST2_IPTV
+	select BR2_PACKAGE_PREBUILTS_LIBYOUTUBE
+	default y
+
+if BR2_PACKAGE_HSVC_IPTVMGR
+	config BR2_PACKAGE_HSVC_IPTVMGR_CMDS
+	bool "iptv cmds"
+	default n
+endif
+menuconfig BR2_PACKAGE_HSVC_WOTV
+	bool "wotv service"
+	select BR2_PACKAGE_LIBCURL
+	select BR2_PACKAGE_LIBCURL_WOLFSSL
+	select BR2_PACKAGE_CJSON
+	select BR2_PACKAGE_WOLFSSL
+	default n
+
+if BR2_PACKAGE_HSVC_WOTV
+	config BR2_PACKAGE_HSVC_WOTV_TEST
+	bool "wotv test cmds"
+	default n
+endif
+
+menuconfig BR2_PACKAGE_HSVC_EBOOK
+	bool "ebook manager"
+	default y
+
+if BR2_PACKAGE_HSVC_EBOOK
+	config BR2_PACKAGE_HSVC_EBOOK_ENCODER_UTF8
+	bool "UTF8 encoder"
+	default y
+
+	config BR2_PACKAGE_HSVC_EBOOK_ENCODER_GBK
+	bool "GBK encoder"
+	select BR2_PACKAGE_HSVC_COMM_GBK
+	default y
+
+	config BR2_PACKAGE_HSVC_EBOOK_ENCODER_UTF16LE
+	bool "UTF16le encoder"
+	default y
+
+	config BR2_PACKAGE_HSVC_EBOOK_ENCODER_UTF16BE
+	bool "UTF16be encoder"
+	default y
+
+	config BR2_PACKAGE_HSVC_EBOOK_PDF
+	bool "PDF renderer"
+	select BR2_PACKAGE_LIBMUPDF
+	default n
+endif
+
+config BR2_PACKAGE_HSVC_CVBSRX
+	bool "CVBS RX"
+	select BR2_PACKAGE_HUDI_CVBS_RX
+	select BR2_PACKAGE_HUDI_FLASH
+	default n
+
+menuconfig BR2_PACKAGE_HSVC_HDMIRX
+	bool "Hdmi RX"
+	select BR2_PACKAGE_HUDI_HDMIRX
+	default n
+
+if BR2_PACKAGE_HSVC_HDMIRX
+	config BR2_PACKAGE_HSVC_HDMIRX_CEC
+		bool "Hdmi RX CEC"
+		select BR2_PACKAGE_HUDI_CEC
+		default n
+endif
+
+menuconfig BR2_PACKAGE_HSVC_VDEC
+	bool "Video Decoder"
+	select BR2_PACKAGE_HUDI_VIDEO
+	default y
+
+if BR2_PACKAGE_HSVC_VDEC
+
+	config BR2_PACKAGE_HSVC_VDEC_MOUNT_PATH
+		string "Mounting path for logo files"
+		default "/hcdemo_files/"
+
+	config BR2_PACKAGE_HSVC_VDEC_LOGO_CAST
+		string "Cast logo file name"
+		default "logo_cast_1920x1080.264"
+
+	config BR2_PACKAGE_HSVC_VDEC_LOGO_MUSIC
+		string "Music logo file name"
+		default "logo_music_bg.264"
+endif
+
+menuconfig BR2_PACKAGE_HSVC_HDMITX
+	bool "HDMI TX(TV system)"
+	select BR2_PACKAGE_HUDI_HDMI
+	default n
+
+menuconfig BR2_PACKAGE_HSVC_NETUPG
+	bool "Network download(upgrade)"
+	select BR2_PACKAGE_LIBCURL
+	default y
+
+if BR2_PACKAGE_HSVC_NETUPG
+	config CONFIG_HTTP_UPGRADE_URL
+	string "http upgrade url"
+	default "http://172.16.12.81"
+endif
+
+config BR2_PACKAGE_HSVC_UART
+	bool "Uart"
+	default n
+
+config BR2_PACKAGE_HSVC_DISPLAYLINK
+	bool "DisplayLink"
+	select BR2_PACKAGE_PREBUILTS_LIBDISPLAYLINK
+	select BR2_PACKAGE_PREBUILTS_LIBHCAUTH
+	default n
+
+config BR2_PACKAGE_HSVC_GPIO
+	bool "GPIO"
+	default n
+
+config BR2_PACKAGE_HSVC_LED_RGB
+	bool "LED RGB (3-pin via DTS led-rgb)"
+	select BR2_PACKAGE_HUDI_PERSISTENTMEM
+	default n
+	help
+	  SAMGR service led_rgb: R/G/B pinmux from /hcrtos/led-rgb, color in persistent mem.
+menuconfig BR2_PACKAGE_HSVC_I2C
+	bool "I2C"
+	default y
+
+if BR2_PACKAGE_HSVC_I2C
+	config BR2_PACKAGE_HSVC_CS2313
+	bool "CS2313"
+	default y
+
+endif
+
+menuconfig BR2_PACKAGE_HSVC_FM
+	bool "FM"
+	default y
+
+if BR2_PACKAGE_HSVC_FM
+	choice
+		prompt "FM Chip Selection"
+		default BR2_PACKAGE_HSVC_QN_8035
+
+	config BR2_PACKAGE_HSVC_QN_8035
+		bool "QN8035"
+		help
+		  QN8035 FM receiver chip (I2C: 8-bit reg + 8-bit data)
+
+	config BR2_PACKAGE_HSVC_GF35
+		bool "GF35"
+		help
+		  GF35 FM receiver chip (I2C: 8-bit reg + 16-bit data)
+
+	endchoice
+endif
+
+config BR2_PACKAGE_HSVC_HTTPD
+	bool "Httpd"
+	default n
+
+config BR2_PACKAGE_HSVC_REVERSING
+	bool "reversing"
+	default n
+
+if BR2_PACKAGE_HSVC_REVERSING
+choice
+	prompt "Camera Type Selection"
+	default BR2_PACKAGE_HSVC_REVERSING_CAMERA_CVBS
+
+config BR2_PACKAGE_HSVC_REVERSING_CAMERA_DVP
+	bool "DVP Camera"
+	help
+	  DVP camera interface
+
+config BR2_PACKAGE_HSVC_REVERSING_CAMERA_CVBS
+	bool "CVBS Camera"
+	help
+	  CVBS camera interface (via TV decoder)
+
+config BR2_PACKAGE_HSVC_REVERSING_CAMERA_USB
+	bool "USB Camera"
+	help
+	  USB camera interface (UVC)
+endchoice
+endif
+
+config BR2_PACKAGE_HSVC_SCREENSHOT
+	bool "screenshot"
+	default n
+
+config BR2_PACKAGE_HSVC_PWM
+	bool "pwm"
+	default n
+
+config BR2_PACKAGE_HSVC_MP5_INPUT
+    bool "MP5 input service (C10 first version)"
+    depends on BR2_PACKAGE_HSVC_BT
+    default n
+    help
+      Single MP5 key/encoder/touch collector and shared hold recognizer.
+      Requires matching MP5 application adapters. Enable for C10 validation.
+config BR2_PACKAGE_HSVC_HDMI_NET_DISPLAY
+	bool "Hdmi net display"
+	default n
+
+
+
+menu "3rdparty Service Configuration"
+source "Kconfig.3rd"
+endmenu
+
+menu "hsvc scene Configuration"
+source "Kconfig.scene"
+endmenu
+
+endif

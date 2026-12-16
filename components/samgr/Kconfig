@@ -1,0 +1,85 @@
+menuconfig BR2_PACKAGE_SAMGR
+	bool "Service Ability Manager"
+	default n
+
+if BR2_PACKAGE_SAMGR
+
+menuconfig BR2_PACKAGE_SAMGR_RPC_USB
+	bool "SAMGR RPC support via USB"
+	select BR2_PACKAGE_PREBUILTS_USBDRIVER
+	select BR2_PACKAGE_PREBUILTS_USBGADGETDRIVER
+	select BR2_PACKAGE_PREBUILTS_USBGADGETDRIVER_WINUSB
+
+if BR2_PACKAGE_SAMGR_RPC_USB
+
+choice
+	prompt "SAMGR RPC usb port"
+	default BR2_PACKAGE_SAMGR_RPC_USBPORT_0
+
+config BR2_PACKAGE_SAMGR_RPC_USBPORT_0
+	bool "usb port 0"
+
+config BR2_PACKAGE_SAMGR_RPC_USBPORT_1
+	bool "usb port 1"
+
+endchoice
+
+config BR2_PACKAGE_SAMGR_RPC_USBPORT
+	int
+	range 0 1
+	default 0 if BR2_PACKAGE_SAMGR_RPC_USBPORT_0
+	default 1 if BR2_PACKAGE_SAMGR_RPC_USBPORT_1
+
+endif # BR2_PACKAGE_SAMGR_RPC_USB
+
+menuconfig BR2_PACKAGE_SAMGR_RPC_SOCKET
+	bool "SAMGR RPC support via Socket"
+	depends on CONFIG_NET
+
+if BR2_PACKAGE_SAMGR_RPC_SOCKET
+
+config BR2_PACKAGE_SAMGR_RPC_SOCKET_PORT
+	int "Socket port number"
+	range 1024 65535
+	default 10086
+	help
+	  Port number for SAMGR RPC socket communication.
+	  Recommended range: 49152-65535 (dynamic ports)
+	  Avoid well-known ports (0-1023)
+
+endif # BR2_PACKAGE_SAMGR_RPC_SOCKET
+
+menuconfig BR2_PACKAGE_SAMGR_RPC_UART
+	bool "SAMGR RPC support via UART"
+
+if BR2_PACKAGE_SAMGR_RPC_UART
+
+config BR2_PACKAGE_SAMGR_RPC_UART_DEVICE
+	string "UART device path"
+	default "/dev/ttyUSB0"
+	help
+	  Character device used by SAMGR RPC UART backend.
+	  The backend will keep retrying open() when the device is not present yet,
+	  for example when a USB-to-UART dongle is inserted after boot.
+
+endif # BR2_PACKAGE_SAMGR_RPC_UART
+
+choice
+	prompt "SAMGR Log Level"
+	default BR2_PACKAGE_SAMGR_LOG_LEVEL_2
+
+config BR2_PACKAGE_SAMGR_LOG_LEVEL_1
+	bool "Log Level Info"
+
+config BR2_PACKAGE_SAMGR_LOG_LEVEL_2
+	bool "Log Level Error"
+
+endchoice
+
+config BR2_PACKAGE_SAMGR_LOG_LEVEL
+	int
+	range 1 2
+	default 1 if BR2_PACKAGE_SAMGR_LOG_LEVEL_1
+	default 2 if BR2_PACKAGE_SAMGR_LOG_LEVEL_2
+
+endif # BR2_PACKAGE_SAMGR

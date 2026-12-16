@@ -1,0 +1,37 @@
+diff --git a/boost/config/requires_threads.hpp b/boost/config/requires_threads.hpp
+index c23a2ce..7ecda80 100644
+--- a/boost/config/requires_threads.hpp
++++ b/boost/config/requires_threads.hpp
+@@ -30,7 +30,14 @@
+ 
+ #elif !defined(BOOST_HAS_THREADS)
+ 
+-# if defined __COMO__
++// For HCRTOS bare-metal cross builds we provide our own POSIX pthread
++// implementation (FreeRTOS+POSIX). There is no -pthread compiler switch,
++// but threading is available, so force-enable Boost's thread support.
++# if defined(__HCRTOS__)
++#   define BOOST_HAS_THREADS
++#   define BOOST_HAS_PTHREADS
++
++# elif defined __COMO__
+ //  Comeau C++
+ #   error "Compiler threading support is not turned on. Please set the correct command line options for threading: -D_MT (Windows) or -D_REENTRANT (Unix)"
+ 
+diff --git a/tools/build/src/tools/gcc.jam b/tools/build/src/tools/gcc.jam
+index d076b82..ea6659d 100644
+--- a/tools/build/src/tools/gcc.jam
++++ b/tools/build/src/tools/gcc.jam
+@@ -464,7 +464,11 @@ local rule compile-link-flags ( * )
+     local bsd = [ MATCH ^(.*bsd)$ : $(all-os) ] ;
+     threading-flags <target-os>$(bsd) : -pthread ;
+ 
+-    local no-threading = android beos haiku sgi darwin vxworks ;
++    # In this RTOS cross-build environment we use a bare-metal toolchain
++    # (e.g. mips-mti-elf-g++) which does NOT support the '-pthread' option.
++    # Treat 'linux' here as a "no-threading-flags" target-os as well, so that
++    # Boost.Build does not automatically add '-pthread' for our target.
++    local no-threading = android beos haiku sgi darwin vxworks linux ;
+     local threading-generic-os = [ set.difference $(all-os) : $(no-threading) $(bsd) windows cygwin solaris qnx ] ;
+     threading-flags <target-os>$(threading-generic-os) : -pthread : rt ;
+ }

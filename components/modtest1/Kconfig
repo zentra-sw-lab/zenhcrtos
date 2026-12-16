@@ -1,0 +1,5 @@
+config BR2_PACKAGE_MODTEST1
+	tristate "modtest1"
+	default n
+	help
+	  loadable module test1 based on cmake

@@ -1,0 +1,119 @@
+&lvds {
+	reg = <0x18860000 0x200>, <0x18800000 0x500>;
+	/*
+	 * "lvds"	: LVDS screen
+	 * "ttl"	: TTL mode
+	 */
+	lvds_ch0-type = "ttl";
+	lvds_ch1-type = "ttl";
+
+	/*
+	 * 0: LVDS_TTL_DRIVE_STRENGTH_WEAKEST
+	 * 1: LVDS_TTL_DRIVE_STRENGTH_NORMAL
+	 * 2: LVDS_TTL_DRIVE_STRENGTH_ENHANCE
+	 * 3: LVDS_TTL_DRIVE_STRENGTH_STRONGEST
+	 */
+	ttl-drive-strength = <1>;
+
+	/*
+	 *0 : RGB CLOCK NO INVERSION
+	 *1 : RGB CLOCK INVERSION
+	 */
+	rgb-clk-inv = <0>;
+	pinmux-active = <
+			PINPAD_LVDS_DP7 3 //R3
+			PINPAD_LVDS_DN7 3 //R4
+			PINPAD_LVDS_CP1 3 //R5
+			PINPAD_LVDS_CN1 3 //R6
+			PINPAD_LVDS_DP6 3 //R7
+			PINPAD_LVDS_DN6 3 //G2
+			PINPAD_LVDS_DP5 3 //G3
+			PINPAD_LVDS_DN5 3 //G4
+			PINPAD_LVDS_DP4 3 //G5
+			PINPAD_LVDS_DN4 3 //G6
+			PINPAD_LVDS_DP3 3 //G7
+			PINPAD_LVDS_DN3 3 //B3
+			PINPAD_LVDS_CP0 3 //B4
+			PINPAD_LVDS_CN0 3 //B5
+			PINPAD_LVDS_DP2 3 //B6
+			PINPAD_LVDS_DN2 3 //B7
+			PINPAD_LVDS_DP1 3 //CLK
+			PINPAD_LVDS_DN1 3 //DE
+			PINPAD_LVDS_DP0 3 //HSYNC
+			PINPAD_LVDS_DN0 3 //VSYNC
+			>;
+	// status = "okay";
+};
+
+&DE {
+	tvtype = <15>;
+	VPInitInfo {
+		rgb-cfg{
+			b-rgb-enable = <1>;
+			/*
+			 * 0: MODE_PRGB
+			 * 1: MODE_SRGB
+			 */
+			rgb-mode = <0>;
+			/*
+			 * 0: MODE_PRGB_888_10bit
+			 * 1: MODE_PRGB_666
+			 */
+			prgb-mode = <0>;
+			lcd-width = <240>;
+			timing-para {
+				/* bool type, 0 or 1*/
+				b-enable = <1>;
+
+				h-display_len = <0>;
+				v-display_len = <0>;
+
+				/*
+				 * VPO_RGB_CLOCK_27M = 1,
+				 * VPO_RGB_CLOCK_33M = 2,
+				 * VPO_RGB_CLOCK_49M = 3,
+				 * VPO_RGB_CLOCK_66M = 4,
+				 * VPO_RGB_CLOCK_74M = 5,
+				 * VPO_RGB_CLOCK_85M = 6,//Only supported by H1512 & H1600
+				 * VPO_RGB_CLOCK_108M = 7,
+				 * VPO_RGB_CLOCK_6_6M = 8,
+				 * VPO_RGB_CLOCK_9M = 9,
+				 * VPO_RGB_CLOCK_39_6M = 10,
+				 * VPO_RGB_CLOCK_74_25M = 11,
+				 * VPO_RGB_CLOCK_148_5M = 12,
+				 * VPO_RGB_CLOCK_54M = 13,
+				 * VPO_RGB_CLOCK_132M = 14,//Only supported by H1600 & H1700
+				 * VPO_RGB_CLOCK_297M = 15,//Only supported by H1600 De4k
+				 * VPO_RGB_CLOCK_99M = 16,//Only supported by H1700
+				 * VPO_RGB_CLOCK_170M = 17,//Only supported by H1700
+				 * VPO_RGB_CLOCK_198M = 18,//Only supported by H1700
+				 * VPO_RGB_CLOCK_DPLL = 0xFF,//Only supported by H1700
+				*/
+				output-clock = <8>;
+
+				h-total-len = <314>;
+				v-total-len = <348>;
+
+				h-active-len = <240>;
+				v-active-len = <320>;
+
+				h-front-len = <18>;
+				h-sync-len = <46>;
+				h-back-len = <10>;
+
+				v-front-len = <8>;
+				v-sync-len = <10>;
+				v-back-len = <10>;
+
+				/* bool type, 0 or 1*/
+				h-sync-level = <0>;
+				/* bool type, 0 or 1*/
+				v-sync-level = <0>;
+
+				/* bool type, 0 or 1*/
+				active-polarity = <1>;
+				frame-rate = <60000>;
+			};
+		};
+	};
+};

@@ -1,0 +1,12 @@
+config BR2_PACKAGE_HSVC_SCENE_LOCAL_MP
+	bool "local media player"
+	default n
+
+config BR2_PACKAGE_HSVC_SCENE_SYS_PROP_MGR
+	bool "system property maneger"
+	default n
+
+config BR2_PACKAGE_HSVC_SCENE_CAR_PROP_MGR
+	bool "car property maneger"
+	default n
+

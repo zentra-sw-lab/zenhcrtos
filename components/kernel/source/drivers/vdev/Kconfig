@@ -1,0 +1,23 @@
+# For a description of the syntax of this configuration file,
+# see the file kconfig-language.txt in the NuttX tools repository.
+#
+
+config CONFIG_DRV_VDEV
+	bool "Virtual character device driver (reference implementation)"
+	default n
+	---help---
+		This is a reference implementation of a standard character device driver.
+		It demonstrates best practices for implementing VFS character device drivers,
+		including:
+		- Proper handling of open/close/read/write/poll operations
+		- VFS layer unified synchronization for close/poll/read/write race conditions
+		- Driver layer synchronization for wait_event and close operations
+		- Blocking and non-blocking I/O support
+		- Multi-instance support
+
+		The driver creates a virtual device at /dev/vdev that can be used for
+		testing and as a reference for implementing other character device drivers.
+
+		This driver is disabled by default. Enable it only if you need it for
+		testing or as a reference.
+

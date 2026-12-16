@@ -1,0 +1,21 @@
+config CONFIG_CMDS_OS_TOP
+	bool "top"
+	default n
+
+config CONFIG_CMDS_OS_PS
+	bool "ps"
+	default n
+
+config CONFIG_CMDS_OS_CPU
+	bool "CPU frequency governor test"
+	default n
+
+config CONFIG_CMDS_OS_CPP11
+	bool "C++ 11 tests"
+	depends on CONFIG_FREERTOS_CPP11_SUPPORT
+	default n
+
+config CONFIG_CMDS_OS_CHARDEV
+	bool "standard char device tests"
+	select CONFIG_DRV_VDEV
+	default n

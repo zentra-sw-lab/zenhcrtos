@@ -1,0 +1,118 @@
+&lvds {
+	reg = <0x18860000 0x200>, <0x18800000 0x500>;
+	/*
+	 * "lvds"	: LVDS screen
+	 * "ttl"	: TTL mode
+	 */
+	lvds_ch0-type = "ttl";
+	lvds_ch1-type = "ttl";
+
+	/*
+	 * 0: LVDS_TTL_DRIVE_STRENGTH_WEAKEST
+	 * 1: LVDS_TTL_DRIVE_STRENGTH_NORMAL
+	 * 2: LVDS_TTL_DRIVE_STRENGTH_ENHANCE
+	 * 3: LVDS_TTL_DRIVE_STRENGTH_STRONGEST
+	 */
+	ttl-drive-strength = <1>;
+
+	/*
+	 *0 : RGB CLOCK NO INVERSION
+	 *1 : RGB CLOCK INVERSION
+	 */
+	rgb-clk-inv = <1>;
+	pinmux-active = <
+			PINPAD_LVDS_DP7 1 //R0
+			PINPAD_LVDS_DN7 1 //R1
+			PINPAD_LVDS_CP1 1 //R2
+			PINPAD_LVDS_CN1 1 //R3
+			PINPAD_LVDS_DP6 1 //R4
+			PINPAD_LVDS_DN6 1 //R5
+			PINPAD_LVDS_DP5 1 //R6
+			PINPAD_LVDS_DN5 1 //R7
+			PINPAD_LVDS_DP1 5 //WR
+			PINPAD_LVDS_DN1 5 //CS
+			PINPAD_LVDS_DP0 5 //DC
+			// PINPAD_LVDS_DN0 3 //RD
+			>;
+	// status = "okay";
+};
+
+&DE {
+	tvtype = <15>;
+	VPInitInfo {
+		rgb-cfg{
+			ch0-o-remap = <2>;
+			ch1-o-remap = <1>;
+			ch2-o-remap = <0>;
+			i8080-mode = <1>;
+			b-rgb-enable = <1>;
+			/*
+			 * 0: MODE_PRGB
+			 * 1: MODE_SRGB
+			 */
+			rgb-mode = <1>;
+			/*
+			 * 0: MODE_SRGB_888_10bit
+			 * 1: MODE_SRGB_666
+			 * 2: MODE_SRGB_565
+			 */
+			srgb-mode = <2>;
+			lcd-width = <240>;
+			timing-para {
+				/* bool type, 0 or 1*/
+				b-enable = <1>;
+
+				h-display_len = <0>;
+				v-display_len = <0>;
+
+				/*
+				 * VPO_RGB_CLOCK_27M = 1,
+				 * VPO_RGB_CLOCK_33M = 2,
+				 * VPO_RGB_CLOCK_49M = 3,
+				 * VPO_RGB_CLOCK_66M = 4,
+				 * VPO_RGB_CLOCK_74M = 5,
+				 * VPO_RGB_CLOCK_85M = 6,//Only supported by H1512 & H1600
+				 * VPO_RGB_CLOCK_108M = 7,
+				 * VPO_RGB_CLOCK_6_6M = 8,
+				 * VPO_RGB_CLOCK_9M = 9,
+				 * VPO_RGB_CLOCK_39_6M = 10,
+				 * VPO_RGB_CLOCK_74_25M = 11,
+				 * VPO_RGB_CLOCK_148_5M = 12,
+				 * VPO_RGB_CLOCK_54M = 13,
+				 * VPO_RGB_CLOCK_132M = 14,//Only supported by H1600 & H1700
+				 * VPO_RGB_CLOCK_297M = 15,//Only supported by H1600 De4k
+				 * VPO_RGB_CLOCK_99M = 16,//Only supported by H1700
+				 * VPO_RGB_CLOCK_170M = 17,//Only supported by H1700
+				 * VPO_RGB_CLOCK_198M = 18,//Only supported by H1700
+				 * VPO_RGB_CLOCK_DPLL = 0xFF,//Only supported by H1700
+				*/
+				output-clock = <0XFF>;
+				dpll-frequency = <12000000>;//Unit: Hz
+
+				h-total-len = <240>;
+				v-total-len = <416>;
+
+				h-active-len = <240>;
+				v-active-len = <320>;
+
+				h-front-len = <0>;
+				h-sync-len = <0>;
+				h-back-len = <0>;
+
+				v-front-len = <0>;
+				v-sync-len = <0>;
+				v-back-len = <96>;
+
+				/* bool type, 0 or 1*/
+				h-sync-level = <0>;
+				/* bool type, 0 or 1*/
+				v-sync-level = <0>;
+
+				/* bool type, 0 or 1*/
+				active-polarity = <0>;
+				frame-rate = <60000>;
+			};
+		};
+	};
+};
+

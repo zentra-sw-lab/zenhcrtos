@@ -1,0 +1,18 @@
+config BR2_PACKAGE_RTL8733BU
+	bool "rtl8733bu wifi"
+	depends on CONFIG_NET
+	select CONFIG_DRV_LNXDRIVER
+	select CONFIG_DRV_SOFTIRQ
+	default n
+
+if BR2_PACKAGE_RTL8733BU
+choice
+    prompt "rtl8733bu version"
+    default BR2_PACKAGE_RTL8733BU_202409
+    config BR2_PACKAGE_RTL8733BU_202205
+        bool "old rtl8733bu wifi"
+    config BR2_PACKAGE_RTL8733BU_202409
+        bool "new rtl8733bu wifi"
+        select CONFIG_FW_LOADER
+endchoice
+endif

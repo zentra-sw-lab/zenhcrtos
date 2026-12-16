@@ -1,0 +1,7 @@
+menuconfig BR2_PACKAGE_APPS_HSTUDIO_BTMUSIC
+	bool "hstudio btmusic"
+	select CONFIG_FREERTOS_CPP_SUPPORT
+
+if BR2_PACKAGE_APPS_HSTUDIO_BTMUSIC
+
+endif

@@ -1,0 +1,33 @@
+	dvp-ov7670 {
+		i2c-devpath = "/dev/i2c0";
+		i2c-addr = <0x21>; //7bit addr
+		reset-gpio = <PINPAD_T10 GPIO_ACTIVE_LOW>;
+	};
+
+    vindvp {
+		devpath = "/dev/vindvp";
+		dvp-devpath = "/dev/dvp-ov7670";
+		/*
+		0:SAV_EAV mode
+		1:DE mode
+		2:HSYNC VSYNC mode
+		*/
+		dvp-mode = <1>;
+		h-total-len = <784>;
+		v-total-len = <510>;
+		h-active-len = <640>;
+		v-active-len = <480>;
+		h-front-len = <19>;
+		h-sync-len = <80>;
+		h-back-len = <45>;
+		v-front-len = <10>;
+		v-sync-len = <3>;
+		v-back-len = <17>;
+		/* bool type, 0 or 1*/
+		h-sync-level = <1>;
+		/* bool type, 0 or 1*/
+		v-sync-level = <1>;	
+		pinmux-dvp = <PINPAD_R09 5 PINPAD_R10 5 PINPAD_R07 5 PINPAD_R08 5 PINPAD_R00 5 PINPAD_R01 5 PINPAD_R02 5 PINPAD_R03 5 PINPAD_R04 5 PINPAD_R05 5 PINPAD_R06 5>;
+		
+		status = "okay";
+	}; 

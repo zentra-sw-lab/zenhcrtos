@@ -1,0 +1,2 @@
+umtp-responder,./usr/bin/umtprd
+umtp-responder,./usr/bin/umtprd-hichip-ffs.sh

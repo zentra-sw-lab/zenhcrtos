@@ -1,0 +1,154 @@
+diff --git a/deflate.c b/deflate.c
+index 1ec7614..4160cba 100644
+--- a/deflate.c
++++ b/deflate.c
+@@ -224,6 +224,22 @@ local void slide_hash(s)
+ #endif
+ }
+ 
++int ZEXPORT deflateInit2_hichip_(strm, level, method, windowBits, memLevel, strategy,
++                  version, stream_size, expand_buf_log2);
++
++int ZEXPORT deflateInit_hichip_(z_streamp strm, int level, const char *version,
++       int stream_size) {
++    return deflateInit2_hichip_(strm, level, Z_DEFLATED, MAX_WBITS, MAX_MEM_LEVEL,
++        Z_DEFAULT_STRATEGY, version, stream_size, MAX_EXPAND_BUF_LOG2);
++}
++
++int ZEXPORT deflateInit2_(z_streamp strm, int level, int method,
++    int windowBits, int memLevel, int strategy,
++    const char *version, int stream_size) {
++    return deflateInit2_hichip_(strm, level, method, windowBits, memLevel, strategy,
++                         version, stream_size, 0);
++}
++
+ /* ========================================================================= */
+ int ZEXPORT deflateInit_(strm, level, version, stream_size)
+     z_streamp strm;
+@@ -237,8 +253,8 @@ int ZEXPORT deflateInit_(strm, level, version, stream_size)
+ }
+ 
+ /* ========================================================================= */
+-int ZEXPORT deflateInit2_(strm, level, method, windowBits, memLevel, strategy,
+-                  version, stream_size)
++int ZEXPORT deflateInit2_hichip_(strm, level, method, windowBits, memLevel, strategy,
++                  version, stream_size, expand_buf_log2)
+     z_streamp strm;
+     int  level;
+     int  method;
+@@ -247,6 +263,7 @@ int ZEXPORT deflateInit2_(strm, level, method, windowBits, memLevel, strategy,
+     int  strategy;
+     const char *version;
+     int stream_size;
++    int expand_buf_log2;
+ {
+     deflate_state *s;
+     int wrap = 1;
+@@ -324,7 +341,7 @@ int ZEXPORT deflateInit2_(strm, level, method, windowBits, memLevel, strategy,
+ 
+     s->high_water = 0;      /* nothing written to s->window yet */
+ 
+-    s->lit_bufsize = 1 << (memLevel + 6); /* 16K elements by default */
++    s->lit_bufsize = 1 << (memLevel + 6 + expand_buf_log2); /* 16K elements by default */
+ 
+     overlay = (ushf *) ZALLOC(strm, s->lit_bufsize, sizeof(ush)+2);
+     s->pending_buf = (uchf *) overlay;
+diff --git a/deflate.h b/deflate.h
+index 23ecdd3..693d821 100644
+--- a/deflate.h
++++ b/deflate.h
+@@ -219,7 +219,7 @@ typedef struct internal_state {
+ 
+     uchf *l_buf;          /* buffer for literals or lengths */
+ 
+-    uInt  lit_bufsize;
++    uLong  lit_bufsize;
+     /* Size of match buffer for literals/lengths.  There are 4 reasons for
+      * limiting lit_bufsize to 64K:
+      *   - frequencies can be kept in 16 bit counters
+diff --git a/zconf.h b/zconf.h
+index 5e1d68a..c24b090 100644
+--- a/zconf.h
++++ b/zconf.h
+@@ -48,6 +48,8 @@
+ #  define deflateInit2          z_deflateInit2
+ #  define deflateInit2_         z_deflateInit2_
+ #  define deflateInit_          z_deflateInit_
++#  define deflateInit2_hichip_  z_deflateInit2_hichip_
++#  define deflateInit_hichip_   z_deflateInit_hichip_
+ #  define deflateParams         z_deflateParams
+ #  define deflatePending        z_deflatePending
+ #  define deflatePrime          z_deflatePrime
+diff --git a/zconf.h.cmakein b/zconf.h.cmakein
+index a7f24cc..87d0d10 100644
+--- a/zconf.h.cmakein
++++ b/zconf.h.cmakein
+@@ -254,6 +254,11 @@
+ #  undef z_longlong
+ #endif
+ 
++/* Maximum value for expand buf log2 in deflateInit2_hichip*/
++#ifndef MAX_EXPAND_BUF_LOG2
++#  define MAX_EXPAND_BUF_LOG2 13
++#endif
++
+ /* Maximum value for memLevel in deflateInit2 */
+ #ifndef MAX_MEM_LEVEL
+ #  ifdef MAXSEG_64K
+diff --git a/zconf.h.in b/zconf.h.in
+index 5e1d68a..ca5da58 100644
+--- a/zconf.h.in
++++ b/zconf.h.in
+@@ -252,6 +252,11 @@
+ #  undef z_longlong
+ #endif
+ 
++/* Maximum value for expand buf log2 in deflateInit2_hichip*/
++#ifndef MAX_EXPAND_BUF_LOG2
++#  define MAX_EXPAND_BUF_LOG2 13
++#endif
++
+ /* Maximum value for memLevel in deflateInit2 */
+ #ifndef MAX_MEM_LEVEL
+ #  ifdef MAXSEG_64K
+diff --git a/zlib.h b/zlib.h
+index f09cdaf..827d8cb 100644
+--- a/zlib.h
++++ b/zlib.h
+@@ -1769,6 +1769,12 @@ ZEXTERN int ZEXPORT deflateInit2_ OF((z_streamp strm, int  level, int  method,
+                                       int windowBits, int memLevel,
+                                       int strategy, const char *version,
+                                       int stream_size));
++ZEXTERN int ZEXPORT deflateInit_hichip_(z_streamp strm, int level,
++                                      const char *version, int stream_size);
++ZEXTERN int ZEXPORT deflateInit2_hichip_(z_streamp strm, int  level, int  method,
++                                      int windowBits, int memLevel,
++                                      int strategy, const char *version,
++                                      int stream_size, int expand_buf_log2);
+ ZEXTERN int ZEXPORT inflateInit2_ OF((z_streamp strm, int  windowBits,
+                                       const char *version, int stream_size));
+ ZEXTERN int ZEXPORT inflateBackInit_ OF((z_streamp strm, int windowBits,
+@@ -1789,6 +1795,11 @@ ZEXTERN int ZEXPORT inflateBackInit_ OF((z_streamp strm, int windowBits,
+ #  define z_inflateBackInit(strm, windowBits, window) \
+           inflateBackInit_((strm), (windowBits), (window), \
+                            ZLIB_VERSION, (int)sizeof(z_stream))
++#  define z_deflateInit_hichip(strm, level) \
++          deflateInit_hichip_((strm), (level), ZLIB_VERSION, (int)sizeof(z_stream))
++#  define z_deflateInit2_hichip(strm, level, method, windowBits, memLevel, strategy, expand_buf_log2) \
++          deflateInit2_hichip_((strm),(level),(method),(windowBits),(memLevel),\
++                              (strategy), ZLIB_VERSION, (int)sizeof(z_stream), (expand_buf_log2))
+ #else
+ #  define deflateInit(strm, level) \
+           deflateInit_((strm), (level), ZLIB_VERSION, (int)sizeof(z_stream))
+@@ -1803,6 +1814,11 @@ ZEXTERN int ZEXPORT inflateBackInit_ OF((z_streamp strm, int windowBits,
+ #  define inflateBackInit(strm, windowBits, window) \
+           inflateBackInit_((strm), (windowBits), (window), \
+                            ZLIB_VERSION, (int)sizeof(z_stream))
++#  define deflateInit_hichip(strm, level) \
++          deflateInit_hichip_((strm), (level), ZLIB_VERSION, (int)sizeof(z_stream))
++#  define deflateInit2_hichip(strm, level, method, windowBits, memLevel, strategy, expand_buf_log2) \
++          deflateInit2_hichip_((strm),(level),(method),(windowBits),(memLevel),\
++                              (strategy), ZLIB_VERSION, (int)sizeof(z_stream), (expand_buf_log2))
+ #endif
+ 
+ #ifndef Z_SOLO

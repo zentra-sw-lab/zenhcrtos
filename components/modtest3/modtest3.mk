@@ -1,0 +1,6 @@
+MODTEST3_SUPPORT_SEPARATE_OUTPUT = YES
+
+MODTEST3_DEPENDENCIES += kernel
+
+$(eval $(generic-package))
+

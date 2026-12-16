@@ -1,0 +1,23 @@
+diff --git a/posix/core_portme.c b/posix/core_portme.c
+index 7fef9c9..444d9c3 100644
+--- a/posix/core_portme.c
++++ b/posix/core_portme.c
+@@ -110,7 +110,17 @@ volatile ee_s32 seed5_volatile = 0;
+ #define NSECS_PER_SEC        1000000000
+ #define EE_TIMER_TICKER_RATE 1000
+ #define CORETIMETYPE         struct timespec
+-#define GETMYTIME(_t)        clock_gettime(CLOCK_REALTIME, _t)
++extern uint64_t uxPortTimerHrTickGet(void);
++static int hr_clock_gettime(clockid_t clk_id, struct timespec *tp)
++{
++	if (tp) {
++		uint64_t us = uxPortTimerHrTickGet();
++		tp->tv_sec = us / 1000000ULL;           // 转换为秒
++		tp->tv_nsec = (us % 1000000ULL) * 1000; // 剩余微秒转换为纳秒
++	}
++	return 0;
++}
++#define GETMYTIME(_t)        hr_clock_gettime(CLOCK_REALTIME, _t)
+ #define MYTIMEDIFF(fin, ini)                                         \
+     ((fin.tv_sec - ini.tv_sec) * (NSECS_PER_SEC / TIMER_RES_DIVIDER) \
+      + (fin.tv_nsec - ini.tv_nsec) / TIMER_RES_DIVIDER)

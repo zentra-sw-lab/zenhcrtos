@@ -1,0 +1,52 @@
+menu "Memory Management"
+
+config CONFIG_MEM_RBTREE_ENABLE
+        bool "Memory allocator using RB-Tree"
+        default y
+        help
+          Enable Red-Black Tree for faster malloc for large blocks (>=4KB)
+
+choice
+	depends on CONFIG_MEM_RBTREE_ENABLE
+	prompt "Fit strategy"
+	default CONFIG_MEM_RBTREE_BEST_FIT
+	help
+	  BEST_FIT: Find the smallest node with size >= target (better memory utilization, slower)
+	  FIRST_FIT: Find the first node with size >= target (faster, may lead to fragment)
+
+config CONFIG_MEM_RBTREE_BEST_FIT
+	bool "Best fit (less fragment, slower)"
+
+config CONFIG_MEM_RBTREE_FIRST_FIT
+	bool "First fit (more fragment, faster)"
+
+endchoice
+
+menuconfig CONFIG_MEM_DEBUG_MONITOR
+	bool "Memory monitor (integrity/leak/caller/task)"
+	default n
+
+if CONFIG_MEM_DEBUG_MONITOR
+
+config CONFIG_MEM_DEBUG_LR_CNT
+	int "Max link register to record"
+	default 5
+
+config CONFIG_MEM_DEBUG_LR_OMIT_CNT
+	int "The omit layers of function call"
+	default 2
+
+config CONFIG_MEM_DEBUG_RECORD_TASKID
+	bool "Record taskid"
+	default 5
+
+endif
+
+endmenu
+
+config CONFIG_LIBC_TIMEGM
+	bool "Enable libc timegm()"
+	default n
+	help
+	  Enable the standard C library timegm() interface, which converts
+	  a UTC struct tm into Unix epoch seconds.

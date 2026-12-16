@@ -1,0 +1,197 @@
+diff --git a/Makefile b/Makefile
+index c2db7cc..9e1e0fc 100644
+--- a/Makefile
++++ b/Makefile
+@@ -1,140 +1,37 @@
+-# Copyright 2018 Embedded Microprocessor Benchmark Consortium (EEMBC)
+-#
+-# Licensed under the Apache License, Version 2.0 (the "License");
+-# you may not use this file except in compliance with the License.
+-# You may obtain a copy of the License at
+-#
+-#    http://www.apache.org/licenses/LICENSE-2.0
+-#
+-# Unless required by applicable law or agreed to in writing, software
+-# distributed under the License is distributed on an "AS IS" BASIS,
+-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-# See the License for the specific language governing permissions and
+-# limitations under the License.
+-# 
+-# Original Author: Shay Gal-on
++include $(BR2_MKENTRY)
++ifeq ($(skip-makefile),)
+ 
+-# Make sure the default target is to simply build and run the benchmark.
+-RSTAMP = v1.0
++cflags-y += -Wno-strict-prototypes -Wno-maybe-uninitialized -Wno-sign-compare -Wno-error=format=
++cflags-y += -I$(srctree)/posix
++cflags-y += -I$(srctree)
++cflags-y += -O2
++FLAGS_STR := "$(cflags) $(CFLAGS) -O2"
++cflags-y += -DFLAGS_STR=\"$(FLAGS_STR)\"
+ 
+-.PHONY: run score
+-run: $(OUTFILE) rerun score
++TARGETS := libcoremark.a
+ 
+-score:
+-	@echo "Check run1.log and run2.log for results."
+-	@echo "See README.md for run and reporting rules." 
+-	
+-ifndef PORT_DIR
+-# Ports for a couple of common self hosted platforms
+-UNAME=$(shell if command -v uname 2> /dev/null; then uname ; fi)
+-ifneq (,$(findstring CYGWIN,$(UNAME)))
+-PORT_DIR=cygwin
+-endif
+-ifneq (,$(findstring Darwin,$(UNAME)))
+-PORT_DIR=macos
+-endif
+-ifneq (,$(findstring FreeBSD,$(UNAME)))
+-PORT_DIR=freebsd
+-endif
+-ifneq (,$(findstring Linux,$(UNAME)))
+-PORT_DIR=linux
+-endif
+-endif
+-ifndef PORT_DIR
+-$(error PLEASE define PORT_DIR! (e.g. make PORT_DIR=simple)) 
+-endif
+-vpath %.c $(PORT_DIR)
+-vpath %.h $(PORT_DIR)
+-vpath %.mak $(PORT_DIR)
+-include $(PORT_DIR)/core_portme.mak
++__main-y := core_list_join.o core_main.o core_matrix.o core_state.o core_util.o posix/core_portme.o
+ 
+-ifndef ITERATIONS
+-ITERATIONS=0
+-endif
+-ifdef REBUILD
+-FORCE_REBUILD=force_rebuild
+-endif
++obj-y = __main.o
+ 
+-CFLAGS += -DITERATIONS=$(ITERATIONS)
++all : $(TARGETS) FORCE
+ 
+-CORE_FILES = core_list_join core_main core_matrix core_state core_util
+-ORIG_SRCS = $(addsuffix .c,$(CORE_FILES))
+-SRCS = $(ORIG_SRCS) $(PORT_SRCS)
+-OBJS = $(addprefix $(OPATH),$(addsuffix $(OEXT),$(CORE_FILES)) $(PORT_OBJS))
+-OUTNAME = coremark$(EXE)
+-OUTFILE = $(OPATH)$(OUTNAME)
+-LOUTCMD = $(OFLAG) $(OUTFILE) $(LFLAGS_END)
+-OUTCMD = $(OUTFLAG) $(OUTFILE) $(LFLAGS_END)
++$(TARGETS): built-in.o
++	rm -f $@
++	$(Q)$(AR) -rc $@ $^
+ 
+-HEADERS = coremark.h 
+-CHECK_FILES = $(ORIG_SRCS) $(HEADERS)
++built-in.o: FORCE
++	$(Q)$(MAKE) $(build)=.
+ 
+-$(OPATH):
+-	$(MKDIR) $(OPATH)
++install: FORCE
++	install -m 0664 $(TARGETS) $(STAGING_DIR)/usr/lib/$(TARGETS)
+ 
+-.PHONY: compile link
+-ifdef SEPARATE_COMPILE
+-$(OPATH)$(PORT_DIR):
+-	$(MKDIR) $(OPATH)$(PORT_DIR)
++clean: FORCE
++	$(Q)$(MAKE) $(clean)=.
++	rm -f $(TARGETS)
+ 
+-compile: $(OPATH) $(OPATH)$(PORT_DIR) $(OBJS) $(HEADERS) 
+-link: compile 
+-	$(LD) $(LFLAGS) $(XLFLAGS) $(OBJS) $(LOUTCMD)
+-	
+-else
++.PHONY: FORCE
+ 
+-compile: $(OPATH) $(SRCS) $(HEADERS) 
+-	$(CC) $(CFLAGS) $(XCFLAGS) $(SRCS) $(OUTCMD)
+-link: compile 
+-	@echo "Link performed along with compile"
++FORCE:
+ 
+-endif
+-
+-$(OUTFILE): $(SRCS) $(HEADERS) Makefile core_portme.mak $(EXTRA_DEPENDS) $(FORCE_REBUILD)
+-	$(MAKE) port_prebuild
+-	$(MAKE) link
+-	$(MAKE) port_postbuild
+-
+-.PHONY: rerun
+-rerun: 
+-	$(MAKE) XCFLAGS="$(XCFLAGS) -DPERFORMANCE_RUN=1" load run1.log
+-	$(MAKE) XCFLAGS="$(XCFLAGS) -DVALIDATION_RUN=1" load run2.log
+-
+-PARAM1=$(PORT_PARAMS) 0x0 0x0 0x66 $(ITERATIONS)
+-PARAM2=$(PORT_PARAMS) 0x3415 0x3415 0x66 $(ITERATIONS)
+-PARAM3=$(PORT_PARAMS) 8 8 8 $(ITERATIONS)
+-
+-run1.log-PARAM=$(PARAM1) 7 1 2000
+-run2.log-PARAM=$(PARAM2) 7 1 2000 
+-run3.log-PARAM=$(PARAM3) 7 1 1200
+-
+-run1.log run2.log run3.log: load
+-	$(MAKE) port_prerun
+-	$(RUN) $(OUTFILE) $($(@)-PARAM) > $(OPATH)$@
+-	$(MAKE) port_postrun
+-	
+-.PHONY: gen_pgo_data
+-gen_pgo_data: run3.log
+-
+-.PHONY: load
+-load: $(OUTFILE)
+-	$(MAKE) port_preload
+-	$(LOAD) $(OUTFILE)
+-	$(MAKE) port_postload
+-
+-.PHONY: clean
+-clean:
+-	rm -f $(OUTFILE) $(OBJS) $(OPATH)*.log *.info $(OPATH)index.html $(PORT_CLEAN)
+-
+-.PHONY: force_rebuild
+-force_rebuild:
+-	echo "Forcing Rebuild"
+-	
+-.PHONY: check
+-check:
+-	md5sum -c coremark.md5 
+-
+-ifdef ETC
+-# Targets related to testing and releasing CoreMark. Not part of the general release!
+-include Makefile.internal
+-endif	
++endif	# skip-makefile
+diff --git a/core_main.c b/core_main.c
+index a4beeb6..69c4690 100644
+--- a/core_main.c
++++ b/core_main.c
+@@ -106,13 +106,13 @@ char *mem_name[3] = { "Static", "Heap", "Stack" };
+ 
+ #if MAIN_HAS_NOARGC
+ MAIN_RETURN_TYPE
+-main(void)
++coremark_main(void)
+ {
+     int   argc = 0;
+     char *argv[1];
+ #else
+ MAIN_RETURN_TYPE
+-main(int argc, char *argv[])
++coremark_main(int argc, char *argv[])
+ {
+ #endif
+     ee_u16       i, j = 0, num_algorithms = 0;
+@@ -440,3 +440,6 @@ for (i = 0; i < MULTITHREAD; i++)
+ 
+     return MAIN_RETURN_VAL;
+ }
++
++#include <kernel/lib/console.h>
++CONSOLE_CMD(coremark, NULL, coremark_main, CONSOLE_CMD_MODE_SELF, "coremark test")

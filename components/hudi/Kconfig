@@ -1,0 +1,228 @@
+menuconfig BR2_PACKAGE_HUDI
+	bool "hudi"
+	default n
+	help
+	  Hichip Uniform Driver Interface
+
+if BR2_PACKAGE_HUDI
+
+config BR2_PACKAGE_HUDI_FLASH
+	bool "flash"
+	select CONFIG_MTD_PROTECT
+	default n
+	help
+	  Support flash operation interface
+
+config BR2_PACKAGE_HUDI_VIDEO
+	bool "video"
+	default n
+	help
+	  Support video driver interface
+
+config BR2_PACKAGE_HUDI_AUDIO
+	bool "audio"
+	default n
+	help
+	  Support audio driver interface
+
+config BR2_PACKAGE_HUDI_DISPLAY
+	bool "display"
+	default n
+	help
+	  Support display engine interface
+
+config BR2_PACKAGE_HUDI_AVSYNC
+	bool "avsync"
+	default n
+	help
+	  Support A/V sync interface
+
+config BR2_PACKAGE_HUDI_CEC
+	bool "cec"
+	default n
+	help
+	  Support hdmi cec interface
+
+config BR2_PACKAGE_HUDI_DSC
+	bool "dsc"
+	default n
+	help
+	  Support dsc interface
+
+config BR2_PACKAGE_HUDI_PERSISTENTMEM
+	bool "persistentmem"
+	default n
+	help
+	  Support persistentmem Interface
+
+config BR2_PACKAGE_HUDI_POWER
+	bool "power"
+	default n
+	help
+	  Support power interface
+
+menuconfig BR2_PACKAGE_HUDI_BLUETOOTH
+	bool "bluetooth"
+	default n
+	select BR2_PACKAGE_HUDI_BLUETOOTH_AC6956CGX
+	select BR2_PACKAGE_HUDI_BLUETOOTH_AC6955FGX
+	select BR2_PACKAGE_HUDI_BLUETOOTH_AC632GX
+	select BR2_PACKAGE_HUDI_BLUETOOTH_AB5301
+	select BR2_PACKAGE_HUDI_BLUETOOTH_AC695GX
+	select BR2_PACKAGE_HUDI_BLUETOOTH_YC8628
+	select BR2_PACKAGE_HUDI_BLUETOOTH_AC6951C
+	select BR2_PACKAGE_HUDI_BLUETOOTH_AC6966YY
+	select BR2_PACKAGE_HUDI_BLUETOOTH_AB5602
+	select BR2_PACKAGE_HUDI_BLUETOOTH_AC6956FGX
+	help
+	  Support bluetooth interface
+
+	menuconfig BR2_PACKAGE_HUDI_BLUETOOTH_AC6956CGX
+		bool "ac6956cgx"
+		depends on BR2_PACKAGE_HUDI_BLUETOOTH
+		choice
+			prompt "ac6956cgx"
+			depends on BR2_PACKAGE_HUDI_BLUETOOTH_AC6956CGX
+			default BR2_PACKAGE_HUDI_BLUETOOTH_AC6956CGX_V1
+			config BR2_PACKAGE_HUDI_BLUETOOTH_AC6956CGX_V1
+				bool "protocol version 1"
+				help
+					The bluetooth baudrate of 115200
+			config BR2_PACKAGE_HUDI_BLUETOOTH_AC6956CGX_V2
+				bool "protocol version 2"
+				help
+					The bluetooth baudrate of 2000000
+		endchoice
+	
+	config BR2_PACKAGE_HUDI_BLUETOOTH_AC6955FGX
+		bool "ac6955fgx"
+		depends on BR2_PACKAGE_HUDI_BLUETOOTH
+		help
+			The bluetooth baudrate of 115200
+	menuconfig BR2_PACKAGE_HUDI_BLUETOOTH_AC632GX
+		bool "ac632gx"
+		depends on BR2_PACKAGE_HUDI_BLUETOOTH
+		choice
+			prompt "ac632gx"
+			depends on BR2_PACKAGE_HUDI_BLUETOOTH_AC632GX
+			default BR2_PACKAGE_HUDI_BLUETOOTH_AC632GX_PROTOCOL_VERSION_1
+			config BR2_PACKAGE_HUDI_BLUETOOTH_AC632GX_PROTOCOL_VERSION_1
+				bool "protocol version 1"
+				help
+					The bluetooth firmware prior to 2025-12-04,bluetooth baudrate of 115200
+			config BR2_PACKAGE_HUDI_BLUETOOTH_AC632GX_PROTOCOL_VERSION_2
+				bool "protocol version 2"
+				help
+					The bluetooth firmware versions after 2025-12-04,bluetooth baudrate of 2000000,including 2025-12-04
+		endchoice
+
+	config BR2_PACKAGE_HUDI_BLUETOOTH_AB5301
+		bool "ab5301"
+		depends on BR2_PACKAGE_HUDI_BLUETOOTH
+		help
+			The bluetooth baudrate of 9600
+
+	config BR2_PACKAGE_HUDI_BLUETOOTH_AC695GX
+		bool "ac695gx"
+		depends on BR2_PACKAGE_HUDI_BLUETOOTH
+		help
+			The bluetooth baudrate of 115200
+
+	config BR2_PACKAGE_HUDI_BLUETOOTH_YC8628
+		bool "yc8628"
+		depends on BR2_PACKAGE_HUDI_BLUETOOTH
+		help
+			The bluetooth baudrate of 1500000
+
+	config BR2_PACKAGE_HUDI_BLUETOOTH_AC6951C
+		bool "ac6951c"
+		depends on BR2_PACKAGE_HUDI_BLUETOOTH
+		help
+			The bluetooth baudrate of 115200
+
+	config BR2_PACKAGE_HUDI_BLUETOOTH_AB5602
+		bool "ab5602"
+		depends on BR2_PACKAGE_HUDI_BLUETOOTH
+		help
+			The bluetooth baudrate of 115200
+
+	config BR2_PACKAGE_HUDI_BLUETOOTH_AC6966YY
+		bool "ac6966yy"
+		depends on BR2_PACKAGE_HUDI_BLUETOOTH
+		help
+			The bluetooth baudrate of 115200
+
+	config BR2_PACKAGE_HUDI_BLUETOOTH_AC6956FGX
+		bool "ac6956fgx"
+		depends on BR2_PACKAGE_HUDI_BLUETOOTH
+		help
+			The bluetooth baudrate of 9600
+
+	config BR2_PACKAGE_HUDI_BLUETOOTH_AC6966B
+		bool "ac6966b"
+		depends on BR2_PACKAGE_HUDI_BLUETOOTH
+		help
+			The bluetooth baudrate of 115200
+			
+	config BR2_PACKAGE_BLUETOOTH_HBT_USB_BACKEND
+		bool "usb hbt backend"
+		depends on BR2_PACKAGE_HUDI_BLUETOOTH
+		help
+			The bluetooth usb hbt backend
+
+	# Legacy option kept for backward compatibility with old defconfig.
+	config BR2_PACKAGE_BLUETOOTH_BLUEDROID_USB_BACKEND
+		bool
+		default BR2_PACKAGE_BLUETOOTH_HBT_USB_BACKEND
+		
+
+config BR2_PACKAGE_HUDI_HDMI
+	bool "hdmi"
+	default n
+	help
+	  Support hdmi interface
+
+config BR2_PACKAGE_HUDI_CVBS_RX
+	bool "cvbsrx"
+	default n
+	help
+	  Support cvbs_rx interface
+
+config BR2_PACKAGE_HUDI_SCREEN
+	bool "screen"
+	select BR2_PACKAGE_HUDI_GPIO
+	default n
+	help
+	  Support screen interface
+
+config BR2_PACKAGE_HUDI_HDMIRX
+	bool "hdmirx"
+	default n
+	help
+	  Support hdmi rx interface
+
+config BR2_PACKAGE_HUDI_VIN_DVP
+	bool "vin_dvp"
+	default n
+	help
+	  Support vin_dvp interface
+
+config BR2_PACKAGE_HUDI_GPIO
+	bool "gpio"
+	default n
+	help
+	  Support GPIO control
+
+config BR2_PACKAGE_HUDI_PWM
+	bool "pwm"
+	default n
+	help
+	  Support PWM control
+
+config BR2_PACKAGE_HUDI_MMZ
+	bool "mmz"
+	default n
+	help
+	  Support mmz interface
+
+endif

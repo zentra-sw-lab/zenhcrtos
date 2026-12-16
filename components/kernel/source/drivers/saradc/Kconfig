@@ -1,0 +1,45 @@
+config CONFIG_KEY_ADC
+	bool "key adc driver"
+	select BR2_PACKAGE_PREBUILTS_LIBEFUSE
+	default n
+
+config CONFIG_KEY_ADC_NO_IRQ_RELEASE_TIMEOUT_MS
+	int "ADC key release(key up) timeout when no interrupt (ms)"
+	depends on CONFIG_KEY_ADC
+	range 50 1000
+	default 200
+	help
+	  Report an ADC key release event after this many milliseconds
+	  without receiving another ADC key interrupt.
+
+config CONFIG_POLL_ADC
+	bool "poll adc driver"
+	select BR2_PACKAGE_PREBUILTS_LIBEFUSE
+	default n
+
+config CONFIG_TOUCH_ADC
+	bool "touch adc driver 16xx"
+	default n
+	depends on CONFIG_SOC_HC16XX || CONFIG_SOC_HC15XX
+
+config CONFIG_KEY_ADC_SAVE_CALIBRATION_TO_OTP
+	select BR2_PACKAGE_HUDI
+	select BR2_PACKAGE_HUDI_FLASH
+	select BR2_PACKAGE_PTHREAD
+	bool "save adc calibration to flash otp area"
+	default n
+
+if CONFIG_KEY_ADC_SAVE_CALIBRATION_TO_OTP
+
+choice
+	prompt "select adc calibration save storage type"
+	default CONFIG_KEY_ADC_SAVE_STORAGE_NOR_OTP
+
+	config CONFIG_KEY_ADC_SAVE_STORAGE_NOR_OTP
+		bool "nor flash otp"
+
+	config CONFIG_KEY_ADC_SAVE_STORAGE_NAND_OTP
+		bool "nand flash otp"
+endchoice
+
+endif

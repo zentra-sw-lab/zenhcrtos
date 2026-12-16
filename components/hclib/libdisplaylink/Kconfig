@@ -1,0 +1,9 @@
+config BR2_PACKAGE_LIBDISPLAYLINK
+	bool "libdisplaylink"
+	default n
+	select BR2_PACKAGE_PREBUILTS_LIBHCAUTH
+
+config BR2_PACKAGE_LIBDISPLAYLINK_CONSOLE
+	bool "libdisplaylink console commands"
+	depends on BR2_PACKAGE_LIBDISPLAYLINK
+	default y

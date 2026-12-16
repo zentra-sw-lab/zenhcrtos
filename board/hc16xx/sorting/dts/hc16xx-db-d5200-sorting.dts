@@ -1,0 +1,646 @@
+/dts-v1/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include <uapi/hcuapi/pinpad.h>
+
+#define CONFIG_MEMORY_SIZE 0x08000000
+
+#if (CONFIG_MEMORY_SIZE == 0x04000000)
+#define CONFIG_MEDIAPLAYER_ROTATE_HIGH_QUALITY 0
+#else
+//0:MAX SCALE FACTOR:1/2
+//1:MAX SCALE FACTOR:1:1(NEED MORE MEMORY)
+#define CONFIG_MEDIAPLAYER_ROTATE_HIGH_QUALITY 1
+#endif
+
+#define CONFIG_PBP_MODE_SUPPORT (1)
+#define CONFIG_VIDEO_IN_SHARE_WITH_VDEC (1-CONFIG_PBP_MODE_SUPPORT)
+#define CONFIG_HDMI_RX_SUPPORT 1
+#define CONFIG_VIN_DVP_SUPPORT 0
+#define CONFIG_VIN_TVDEC_SUPPORT 1
+#define CONFIG_VIDEO_IN_SUPPORT (CONFIG_HDMI_RX_SUPPORT | CONFIG_VIN_DVP_SUPPORT | CONFIG_VIN_TVDEC_SUPPORT)
+#define CONFIG_DE4K_OUTPUT_SUPPORT 1
+#if (CONFIG_DE4K_OUTPUT_SUPPORT == 1)
+#define CONFIG_DUAL_DE_SUPPORT 1
+#endif
+#define CONFIG_DUAL_OUTPUT_SUPPORT (1)
+
+#define CONFIG_VGA_OUTPUT_SUPPORT 0
+#define CONFIG_CVBS_OUTPUT_SUPPORT 0
+#define CONFIG_CVBSIN_BUF_CIRCUIT 1
+
+#define CONFIG_MM_FB_SIZE (0x10cf200)
+#define CONFIG_MM_VBV_SIZE (0)
+#define CONFIG_MM_MF_SIZE (0x198c00)
+#define CONFIG_MM_VIN_FB_SIZE (1920*1088*2*4) /*HDMI RX:OSD:1920*1088*2*2*3 DE:1920*1088*2*3*/
+#define CONFIG_MM_VC_FB_SIZE (736*576*2*2)
+
+#define CONFIG_MM_VIDEO_KSHM_SIZE (0x400000)
+#define CONFIG_MM_VIDEO_MAX_NUM (1)
+#define CONFIG_MM_AUDIO_KSHM_SIZE (0xa0000)
+#define CONFIG_MM_AUDIO_MAX_NUM (1)
+
+#define MAX_EXTRA_FB_NUM (3)
+#define MAX_REF_FB_NUM (7)		//if usb wired cast:MIN NUM:5
+#define MAX_TOTAL_FB_NUM (MAX_REF_FB_NUM + MAX_EXTRA_FB_NUM)
+#define MAX_WIDTH (2160)
+#define MAX_HEIGHT (1088)
+#define MAX_MB_WIDTH (MAX_WIDTH / 16)
+#define MAX_MB_HEIGHT (MAX_HEIGHT / 16)
+#define ONE_MV_SIZE (32 * MAX_MB_WIDTH * MAX_MB_HEIGHT)
+#define AVC_MV_SIZE (ONE_MV_SIZE * MAX_TOTAL_FB_NUM)
+#define AVC_MB_COL_SIZE (0x3000 * MAX_TOTAL_FB_NUM)
+#if (CONFIG_MEDIAPLAYER_ROTATE_HIGH_QUALITY == 1)
+#define MAX_SCALE_BUF_NUM (14 - MAX_TOTAL_FB_NUM)
+#else
+#define MAX_SCALE_BUF_NUM (0)
+#endif
+#define AVC_TOTAL_FB_SIZE (MAX_WIDTH*MAX_HEIGHT*3/2*(MAX_TOTAL_FB_NUM+MAX_SCALE_BUF_NUM))
+#define AVC_MEM_SIZE ((AVC_TOTAL_FB_SIZE + AVC_MB_COL_SIZE + AVC_MV_SIZE+ 1023)&0xFFFFFFC00 )
+
+#define CONFIG_AVC_MB_NEI_SIZE (0xf000*(CONFIG_PBP_MODE_SUPPORT+1))
+#define CONFIG_AVC_CMD_QUEUE_SIZE (0x20000*(CONFIG_PBP_MODE_SUPPORT+1))
+
+#define CONFIG_AVC_VBV_SIZE (0)
+#define CONFIG_AVC_MEM_SIZE AVC_MEM_SIZE
+#define CONFIG_AVC_TOTAL_SIZE                                                 \
+    (CONFIG_AVC_MB_NEI_SIZE + CONFIG_AVC_CMD_QUEUE_SIZE +                      \
+     CONFIG_AVC_VBV_SIZE + CONFIG_AVC_MEM_SIZE)
+
+#define __HCRTOS_MMZ0_SIZE                                                        \
+    (CONFIG_AVC_TOTAL_SIZE +                                                  \
+     (CONFIG_DUAL_OUTPUT_SUPPORT * CONFIG_MM_VC_FB_SIZE))
+
+#define HCRTOS_MMZ_BLOCKLOG (12)
+#define HCRTOS_MMZ0_SIZE                                                          \
+    (__HCRTOS_MMZ0_SIZE +                                                         \
+     (16 * (__HCRTOS_MMZ0_SIZE >> HCRTOS_MMZ_BLOCKLOG)) +                          \
+     (16 << HCRTOS_MMZ_BLOCKLOG))
+#define HCRTOS_MMZ0_OFFSET (CONFIG_MEMORY_SIZE - HCRTOS_MMZ0_SIZE)
+
+#define __HCRTOS_MMZ1_SIZE ((CONFIG_MM_VIDEO_KSHM_SIZE * CONFIG_MM_VIDEO_MAX_NUM) +  \
+    (CONFIG_MM_AUDIO_KSHM_SIZE * CONFIG_MM_AUDIO_MAX_NUM))
+#define HCRTOS_MMZ1_SIZE                                                          \
+    (__HCRTOS_MMZ1_SIZE +                                                         \
+     (16 * (__HCRTOS_MMZ1_SIZE >> HCRTOS_MMZ_BLOCKLOG)) +                          \
+     (8 << HCRTOS_MMZ_BLOCKLOG))
+#define HCRTOS_MMZ1_OFFSET (CONFIG_MEMORY_SIZE - HCRTOS_MMZ0_SIZE - HCRTOS_MMZ1_SIZE)
+
+#define __HCRTOS_MMZ2_SIZE ((CONFIG_VIDEO_IN_SUPPORT && (!CONFIG_VIDEO_IN_SHARE_WITH_VDEC)) * CONFIG_MM_VIN_FB_SIZE)
+#define HCRTOS_MMZ2_SIZE                                                          \
+    (__HCRTOS_MMZ2_SIZE +                                                         \
+     (16 * (__HCRTOS_MMZ2_SIZE >> HCRTOS_MMZ_BLOCKLOG)) +                          \
+     (8 << HCRTOS_MMZ_BLOCKLOG))
+#define HCRTOS_MMZ2_OFFSET (CONFIG_MEMORY_SIZE - HCRTOS_MMZ0_SIZE - HCRTOS_MMZ1_SIZE - HCRTOS_MMZ2_SIZE)
+
+#define CONFIG_FRAMEBUFFER_STATIC_MEM_SIZE (0)
+
+#define HCRTOS_SYSMEM_SIZE (CONFIG_MEMORY_SIZE - HCRTOS_MMZ0_SIZE - HCRTOS_MMZ1_SIZE - HCRTOS_MMZ2_SIZE - CONFIG_FRAMEBUFFER_STATIC_MEM_SIZE)
+
+#define HCRTOS_SYSMEM_OFFSET (0)
+
+#if (CONFIG_MEMORY_SIZE == 0x04000000)
+#define HCRTOS_BOOTMEM_SIZE (0x1400000)
+#else
+#define HCRTOS_BOOTMEM_SIZE (0x2000000)
+#endif
+#define HCRTOS_BOOTMEM_OFFSET (((HCRTOS_SYSMEM_SIZE < 0xc000000 ? HCRTOS_SYSMEM_SIZE : 0xc000000) - HCRTOS_BOOTMEM_SIZE) & 0xffff0000)
+
+#define CONFIG_FRAMEBUFFER_STATIC_PHYS (HCRTOS_SYSMEM_OFFSET + HCRTOS_SYSMEM_SIZE)
+
+#define MULTI_DIS_NONE           (1 << 0)
+#define MULTI_DIS_UI1            (1 << 1)
+#define MULTI_DIS_UI2            (1 << 2)
+#define MULTI_DIS_HDMI_TX        (1 << 3)
+#define MULTI_DIS_HDMI_RX        (1 << 4)
+#define MULTI_DIS_CVBS_RX        (1 << 5)
+#define MULTI_DIS_MP1            (1 << 6) // Media Player 1
+#define MULTI_DIS_MP2            (1 << 7) // Media Player 2
+#define MULTI_DIS_DLNA           (1 << 8)
+#define MULTI_DIS_CAST_WIFI      (1 << 9)
+#define MULTI_DIS_CAST_USB       (1 << 10)
+#define MULTI_DIS_IPTV           (1 << 11)
+
+#define MULTI_DIS_SCREEN   (0)
+#define MULTI_DIS_LAYER    (0)
+
+/{
+hcrtos {
+	#address-cells = <1>;
+	#size-cells = <1>;
+	memory-mapping {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		bootmem {
+			reg = <HCRTOS_BOOTMEM_OFFSET HCRTOS_BOOTMEM_SIZE>;
+		};
+
+		sysmem {
+			reg = <HCRTOS_SYSMEM_OFFSET HCRTOS_SYSMEM_SIZE>;
+		};
+
+		mmz0 {
+			id = <0>;
+			reg = <HCRTOS_MMZ0_OFFSET HCRTOS_MMZ0_SIZE>;
+			blocklog = <HCRTOS_MMZ_BLOCKLOG>;
+		};
+
+		mmz1 {
+			id = <1>;
+			reg = <HCRTOS_MMZ1_OFFSET HCRTOS_MMZ1_SIZE>;
+			blocklog = <HCRTOS_MMZ_BLOCKLOG>;
+			mmzname = "kshm";
+		};
+
+        // --- mmz2 节点 ---
+		mmz2 {
+			id = <2>;
+			reg = <HCRTOS_MMZ2_OFFSET HCRTOS_MMZ2_SIZE>;
+			blocklog = <HCRTOS_MMZ_BLOCKLOG>;
+		};
+	};
+
+	board {
+		label = "hc1600a@dbD5200v11";
+	};
+
+    //#if (CONFIG_PBP_MODE_SUPPORT == 1)
+    //multi_dis {
+    //    dis_mode = <1>;
+    //    dis_effect = <0>;
+    //    dis_screen = <MULTI_DIS_SCREEN>;
+    //    dis_layer = <MULTI_DIS_LAYER>;
+    //    status = "okay";
+    //};
+    //#endif
+
+	scpu {
+		clock = <7>;
+		scpu-dig-pll-clk = <800>;
+	};
+
+	mcpu {
+		clock = <4>;
+		mcpu-dig-pll-clk = <900>;
+	};
+
+	standby {
+		ir = <28>;     // key val
+	};
+
+	hdmi {
+		status = "disabled";
+	};
+
+	hdmi_rx {
+		pinmux-hotplugin = <PINPAD_L08 0>;
+		pinmux-detect = <PINPAD_L08 3>;
+		status = "okay";
+	};
+
+	hdmi_i2cs@3 {
+		pinmux-active = <PINPAD_L17 8 PINPAD_L18 8>;
+		slave-addr = <0x50>;
+		eddc-addr = <0x60>;
+		status = "okay";
+	};
+
+	mmc {
+		hcrtos-compatible = "hichip,dw-mshc";
+		reg = <0x1884C000 0x2000>;
+		card-detect-delay = <200>;
+		clock-frequency = <198000000>;
+		interrupts = <10>;
+		pinmux-active = <PINPAD_T00 57 PINPAD_T01 57 PINPAD_T02 57 PINPAD_T03 57 PINPAD_T04 57 PINPAD_T05 57 PINPAD_T06 57 PINPAD_T07 57 PINPAD_T08 57 PINPAD_T09 57 PINPAD_T10 57 PINPAD_T13 0>;
+		status = "okay";
+		bus-width = <4>;
+		broken-cd;
+		cd-gpios = <PINPAD_T13 GPIO_ACTIVE_LOW>;
+		cap-sd-highspeed;
+		sd-uhs-sdr12;
+		sd-uhs-sdr25;
+		clock-freq-min-max = <100000 100000000>;
+	};
+
+	video-engine {
+		clock = <5>;
+		ve-dig-pll-clk = <500>;
+		dynamic-resolution-support = <0>;
+		video-in-support = <CONFIG_VIDEO_IN_SUPPORT>;
+
+		mm-fb-size = <CONFIG_MM_FB_SIZE>;
+		mm-vbv-size = <CONFIG_MM_VBV_SIZE>;
+		mm-mf-size = <CONFIG_MM_MF_SIZE>;
+		mm-vin-fb-size = <CONFIG_MM_VIN_FB_SIZE>;
+        mm-vin-fb-mmz = <2>;
+
+		avc-extra-fb-num = <MAX_EXTRA_FB_NUM>;
+		avc-mb-nei-size = <CONFIG_AVC_MB_NEI_SIZE>;
+		avc-cmd-queue-size = <CONFIG_AVC_CMD_QUEUE_SIZE>;
+		avc-vbv-size = <CONFIG_AVC_VBV_SIZE>;
+		avc-mem-size = <CONFIG_AVC_MEM_SIZE>;
+		avc-mem-full-use = <0>;
+		status = "okay";
+	};
+
+	DE: de-engine {
+		de4k-clock = <6>;
+		de-dig-pll-clk = <400>;
+
+		dual-output = <CONFIG_DUAL_OUTPUT_SUPPORT>;
+		mm-vc-fb-size = <CONFIG_MM_VC_FB_SIZE>;
+
+		de4k-output = <CONFIG_DE4K_OUTPUT_SUPPORT>;
+        #if (CONFIG_DE4K_OUTPUT_SUPPORT == 1)
+        dual-de-enable = <CONFIG_DUAL_DE_SUPPORT>;
+        #endif
+
+		tvtype = <15>;
+		cvbs-output = <CONFIG_CVBS_OUTPUT_SUPPORT>;
+		vga-output = <CONFIG_VGA_OUTPUT_SUPPORT>;
+		status = "okay";
+	};
+
+    #if (CONFIG_DUAL_DE_SUPPORT == 1)
+    DE4k: de4k-engine {
+        de4k-clock = <6>;
+        de-dig-pll-clk = <400>;
+
+        dual-output = <0>;
+        mm-vc-fb-size = <0>;
+        de4k-output = <CONFIG_DE4K_OUTPUT_SUPPORT>;
+        #if (CONFIG_DE4K_OUTPUT_SUPPORT == 1)
+        dual-de-enable = <CONFIG_DUAL_DE_SUPPORT>;
+        #endif
+
+        tvtype = <15>;
+        cvbs-output = <0>;
+        vga-output = <0>;
+        status = "okay";
+    };
+    #endif
+
+	uart@0 {
+		pinmux-active = <PINPAD_T22 4 PINPAD_T23 4>;
+		devpath = "/dev/uart0";
+		status = "okay";
+	};
+
+	uart@1 {
+		status = "disabled";
+	};
+
+	uart@2 {
+		devpath = "/dev/uart2";
+		status = "disabled";
+	};
+
+	uart@3 {
+		devpath = "/dev/uart3";
+		status = "disabled";
+	};
+
+	uart_dummy {
+		devpath = "/dev/uart_dummy";
+		status = "okay";
+	};
+
+	i2c@0 {
+		devpath = "/dev/i2c0";
+		status = "disabled";
+	};
+
+	i2c@1 {
+		devpath = "/dev/i2c1";
+		status = "disabled";
+	};
+
+
+	i2c@2 {
+		pinmux-active = <PINPAD_B19 2 PINPAD_B20 2>;
+		devpath = "/dev/i2c2";
+		baudrate = <100000>;
+		mode = "master";
+		status = "okay";
+	};
+
+	i2c@3 {
+		devpath = "/dev/i2c3";
+		status = "disabled";
+	};
+
+	virtuart {
+		devpath = "/dev/virtuart";
+		status = "okay";
+	};
+
+	pok {
+		devpath = "/dev/pok";
+		status = "okay";
+	};
+
+	efuse {
+		devpath = "/dev/efuse";
+		status = "okay";
+	};
+
+	stdio {
+		serial0 = "/hcrtos/uart@0";
+	};
+
+	boot-stdio {
+		serial0 = "/hcrtos/uart@0";
+	};
+
+	bluetooth {
+		devpath = "/dev/uart1";
+		status = "disabled";
+	};
+
+	i2s {
+		pinmux-clock = <PINPAD_L02 2 PINPAD_L03 2 PINPAD_L04 2>;
+		status = "okay";
+		ejtag = "disabled";
+		format = "i2s";//lj, rj16, rj24
+	};
+
+	cs4344 {
+		status = "okay";
+	};
+
+	cjc8988 {
+		status = "disabled";
+	};
+
+	wm8960 {
+		status = "disabled";
+	};
+
+	i2so {
+		pinmux-data = <PINPAD_L05 2>;
+		volume = <255>;
+		status = "okay";
+	};
+
+	i2si {
+		volume = <255>;
+		status = "disabled";
+	};
+
+	i2si0 {
+		status = "disabled";
+	};
+
+	i2si1 {
+		status = "disabled";
+	};
+
+	i2si2 {
+		status = "disabled";
+	};
+
+	spdif-out {
+		status = "disabled";
+	};
+
+	spdif-in {
+		status = "okay";
+	};
+
+	pcmi {
+		status = "disabled";
+	};
+
+	pcmi0 {
+		status = "disabled";
+	};
+
+	pcmi1 {
+		status = "disabled";
+	};
+
+	pcmi2 {
+		status = "disabled";
+	};
+
+	pcmo {
+		status = "disabled";
+	};
+
+	tdmi {
+		status = "disabled";
+	};
+
+	pdmi0 {
+		status = "disabled";
+	};
+
+	pdmi1 {
+		status = "disabled";
+	};
+
+	pdmi2 {
+		status = "disabled";
+	};
+
+	irc {
+		pinmux-active = <PINPAD_B18 10>;
+		linux,rc-map-name = "rc-hcdemo";
+		status = "okay";
+	};
+
+	touch-adc {
+		status = "disabled";
+	};
+
+	queryadc0 {
+		adjust_channel = <0>;
+		devpath = "/dev/queryadc0";
+		status = "okay";
+	};
+
+	persistentmem {
+		mtdname = "persistentmem";
+		size = <4096>;
+		status = "okay";
+	};
+
+	sfspi {
+		pinmux-active = <PINPAD_T14 1 PINPAD_T15 1 PINPAD_T16 1 PINPAD_T17 1 PINPAD_T18 1 PINPAD_T19 1>;
+		sclk = <27000000>;
+		status = "okay";
+
+		spi_nor_flash {
+			spi-tx-bus-width = <1>;
+			spi-rx-bus-width = <1>;
+			reg = <0>;
+			status = "okay";
+			partitions {
+				part-num = <5>;
+
+				/* part0 is for entire norflash by default */
+
+				part1-label = "boot";
+				part1-reg = <0x0 0x66000>;
+				part1-filename = "bootloader.bin";
+
+                part2-label = "individual";
+                part2-reg = <0x66000 0x1000>;
+                part2-filename = "hrxkey.bin";
+                part2-upgrade = <0>;
+
+				part3-label = "eromfs";
+				part3-reg = <0x67000 0x30000>;
+				part3-filename = "romfs.img";
+
+				part4-label = "firmware";
+				part4-reg = <0x97000 0x749000>;
+				part4-filename = "hcdemo.uImage";
+
+				part5-label = "persistentmem";
+				part5-reg = <0x7e0000 0x20000>;
+				part5-filename = "persistentmem.bin";
+			};
+		};
+
+		spidev@0 {
+			devpath = "/dev/spidev0";
+			reg = <0>;
+			spi-max-frequency = <50000000>;
+			status = "okay";
+		};
+	};
+
+	lvds: lvds@0xb8860000 {
+		lcd-backlight-gpios-rtos = <PINPAD_L15 GPIO_ACTIVE_HIGH>;
+		status = "okay";
+	};
+
+
+#if (CONFIG_DE4K_OUTPUT_SUPPORT == 1)
+#define CONFIG_FB0_REG 0xb883a000
+#define CONFIG_FB1_REG 0xb883a080
+#else
+
+#define CONFIG_FB0_REG 0xb8808000
+#define CONFIG_FB1_REG 0xb8808080
+#endif
+
+	fb0 {
+		bits_per_pixel = <32>;
+		xres = <1280>;
+		yres = <720>;
+		xres_virtual = <1280>;
+		yres_virtual = <720>;
+		xoffset = <0>;
+		yoffset = <0>;
+
+
+		scale = <1280 720 1920 1080>;
+
+		reg = <CONFIG_FB0_REG 0x1000>;
+		buffer-source = "system";
+		extra-buffer-size = <0x9CA000>;
+		buffer-phy-static = <CONFIG_FRAMEBUFFER_STATIC_PHYS CONFIG_FRAMEBUFFER_STATIC_MEM_SIZE>;
+		status = "okay";
+	};
+
+	boot-fb0 {
+		bits_per_pixel = <32>;
+		xres = <1280>;
+		yres = <720>;
+		xres_virtual = <1280>;
+		yres_virtual = <720>;
+		xoffset = <0>;
+		yoffset = <0>;
+
+		// scale = <1280 720 1920 1200>;
+		scale = <1280 720 1920 1080>;
+
+		reg = <CONFIG_FB0_REG 0x1000>;
+		buffer-source = "system";
+		extra-buffer-size = <0>;
+		status = "okay";
+	};
+
+	fb1 {
+		reg = <CONFIG_FB1_REG 0x1000>;
+		buffer-source = "none";
+		status = "disabled";
+	};
+
+	rotate {
+		rotate = <0>;
+		flip_support = <1>;
+		h_flip = <0>;
+		v_flip = <0>;
+		status = "okay";
+	};
+
+	rotate_4k {
+		rotate = <0>;
+		flip_support = <1>;
+		h_flip = <0>;
+		v_flip = <0>;
+		status = "okay";
+	};
+
+	usb0 {
+		reg = <0x18844000 0x1000>;
+		interrupts = <53>,<52>;
+		interrupt-names = "mc","dma";
+		dr_mode = "host";
+		index_num = <0>;
+		ctrl_base = <0x18800000>;
+		status = "okay";
+	};
+
+	usb1 {
+		reg = <0x18850000 0x1000>;
+		interrupts = <51>, <50>;
+		interrupt-names = "mc", "dma";
+		dr_mode = "host";
+		index_num = <1>;
+		ctrl_base = <0x18800000>;
+		status = "okay";
+	};
+
+	mipi: dsi0 {
+		lcd-enable-gpios-rtos = <PINPAD_L15 GPIO_ACTIVE_HIGH>;
+		//lcd-reset-gpios-rtos = <PINPAD_L00 GPIO_ACTIVE_LOW>;
+
+		init-delay-ms = <20>;
+		reset-delay-ms = <120>;
+		enable-delay-ms = <120>;
+		prepare-delay-ms = <120>;
+
+		status = "okay";
+	};
+
+	ge: ge@18806000 {
+	    reg = <0xb8806000 0x2000>, <0xb8800000 0x1000>;
+	    interrupts = <4>;
+	    cmdq_buf_size = <0x3c000>;
+	    status = "okay";
+    };
+	dsc: dsc@0x18870000 {
+	     compatible = "hichip,dsc";
+	     reg = <0xb8834000 0x1000>;
+	     interrupts = <44>;
+	     status = "okay";
+	};
+
+	viddec {
+		kshm_size = <CONFIG_MM_VIDEO_KSHM_SIZE>;
+	};
+	auddec {
+		kshm_size = <CONFIG_MM_AUDIO_KSHM_SIZE>;
+	};
+	cvbs-in {
+		buf-circuit = <CONFIG_CVBSIN_BUF_CIRCUIT>;
+	};
+};
+};
+
+#include "lcd_lvds_1920_1080_vesa_2k.dtsi"
+#include "lcd_mipi_1920_1200_rgb888_4k.dtsi"

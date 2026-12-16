@@ -1,0 +1,192 @@
+menuconfig BR2_PACKAGE_LIBHAVCODEC
+	bool "libhavcodec"
+	default n
+	help
+	  Hichip audio codec library.
+	  Independent audio decoder library extracted from ffmpeg.
+	  Provides unified API for various audio codec decoders.
+	  Each decoder compiles to an independent .a file.
+
+if BR2_PACKAGE_LIBHAVCODEC
+config BR2_PACKAGE_LIBHAVCODEC_COMMON
+	bool "libhavcodec common library"
+	default y
+	help
+	  Common utilities and API definitions for audio decoders.
+	  This must be enabled for any decoder to work.
+
+config BR2_PACKAGE_LIBHAVCODEC_AC3
+	bool "AC3 fixed-point decoder"
+	select BR2_PACKAGE_LIBHAVCODEC_COMMON
+	default y
+	help
+	  AC-3 (Dolby Digital) fixed-point audio decoder.
+	  Uses integer arithmetic, suitable for systems without FPU.
+	  Generates libac3_fixed_decoder.a
+
+config BR2_PACKAGE_LIBHAVCODEC_EAC3
+	bool "E-AC3 fixed-point decoder"
+	select BR2_PACKAGE_LIBHAVCODEC_COMMON
+	default y
+	help
+	  E-AC3 (Dolby Digital Plus) fixed-point audio decoder.
+	  Uses integer arithmetic, suitable for systems without FPU.
+	  Supports up to 16 channels and higher bitrates than AC3.
+	  Generates libeac3_fixed_decoder.a
+	  Note: Shares code with AC3 decoder (ac3dec.c)
+
+config BR2_PACKAGE_LIBHAVCODEC_AAC
+	bool "AAC/AAC-LATM/AAC-ELD fixed-point decoder"
+	select BR2_PACKAGE_LIBHAVCODEC_COMMON
+	default y
+	help
+	  AAC (Advanced Audio Coding) fixed-point audio decoder.
+	  Uses integer arithmetic, suitable for systems without FPU.
+	  Supports AAC, AAC-LATM, AAC-ELD .etc.
+	  Generates libhaacdec.a
+
+config BR2_PACKAGE_LIBHAVCODEC_APE
+	bool "APE fixed-point decoder"
+	select BR2_PACKAGE_LIBHAVCODEC_COMMON
+	default y
+	help
+	  APE (Monkey's Audio) lossless audio decoder.
+	  Supports APE file format decoding.
+	  Generates libhapedec.a
+
+config BR2_PACKAGE_LIBHAVCODEC_FLAC
+	bool "FLAC fixed-point decoder"
+	select BR2_PACKAGE_LIBHAVCODEC_COMMON
+	default y
+	help
+	  FLAC (Free Lossless Audio Codec) decoder.
+	  Supports FLAC file format decoding.
+	  Generates libhflacdec.a
+
+config BR2_PACKAGE_LIBHAVCODEC_G729
+	bool "G729 decoder"
+	select BR2_PACKAGE_LIBHAVCODEC_COMMON
+	default y
+	help
+	  Supports G729 file format decoding.
+	  Generates libhg729dec.a
+
+config BR2_PACKAGE_LIBHAVCODEC_GSM
+	bool "GSM/GSM_MS decoder"
+	select BR2_PACKAGE_LIBHAVCODEC_COMMON
+	default y
+	help
+	  Supports GSM/GSM_MS file format decoding.
+	  Generates libhgsmdec.a
+
+config BR2_PACKAGE_LIBHAVCODEC_MP3
+	bool "MPEGAUDIO layer 1/2/3 fixed-point decoder"
+	select BR2_PACKAGE_LIBHAVCODEC_COMMON
+	default y
+	help
+	  Supports MP1/MP2/MP3 file format decoding.
+	  Generates libhmp3dec.a
+
+config BR2_PACKAGE_LIBHAVCODEC_ALAC
+	bool "ALAC fixed-point decoder"
+	select BR2_PACKAGE_LIBHAVCODEC_COMMON
+	default y
+	help
+	  Supports ALAC file format decoding.
+	  Generates libhalacdec.a
+
+config BR2_PACKAGE_LIBHAVCODEC_SIPR
+	bool "SIPR decoder"
+	select BR2_PACKAGE_LIBHAVCODEC_COMMON
+	default y
+	help
+	  Supports SIPR file format decoding.
+	  Generates libhsiprdec.a
+
+config BR2_PACKAGE_LIBHAVCODEC_ADPCM
+	bool "ADPCM decoder"
+	select BR2_PACKAGE_LIBHAVCODEC_COMMON
+	default y
+	help
+	  Supports ADPCM file format decoding.
+	  Generates libhadpcmdec.a
+
+config BR2_PACKAGE_LIBHAVCODEC_PCM
+	bool "PCM_BLUERAY PCM_DVD decoder"
+	select BR2_PACKAGE_LIBHAVCODEC_COMMON
+	default y
+	help
+	  Supports PCM-BLUERAY PCM-DVD file format decoding.
+	  Generates libhpcmdec.a
+
+config BR2_PACKAGE_LIBHAVCODEC_RA_144
+	bool "RA144 (RealAudio 1.0 14.4K) decoder"
+	select BR2_PACKAGE_LIBHAVCODEC_COMMON
+	default y
+	help
+	  RealAudio 1.0 (14.4K) decoder.
+	  Generates libhra144dec.a
+
+config BR2_PACKAGE_LIBHAVCODEC_RA_288
+	bool "RA288 (RealAudio 2.0 28.8K) decoder"
+	select BR2_PACKAGE_LIBHAVCODEC_COMMON
+	default y
+	help
+	  RealAudio 2.0 (28.8K) decoder.
+	  Generates libhra288dec.a
+
+config BR2_PACKAGE_LIBHAVCODEC_MACE
+	bool "MACE3/MACE6 decoder"
+	select BR2_PACKAGE_LIBHAVCODEC_COMMON
+	default y
+	help
+	  Macintosh Audio Compression/Expansion decoder.
+	  Supports MACE3 and MACE6 formats.
+	  Generates libhmacedec.a
+
+config BR2_PACKAGE_LIBHAVCODEC_TTA
+	bool "TTA (True Audio) decoder"
+	select BR2_PACKAGE_LIBHAVCODEC_COMMON
+	default y
+	help
+	  TTA (True Audio) lossless audio decoder.
+	  Supports TTA file format decoding.
+	  Generates libhttadec.a
+
+config BR2_PACKAGE_LIBHAVCODEC_RALF
+	bool "RALF (RealAudio Lossless) decoder"
+	select BR2_PACKAGE_LIBHAVCODEC_COMMON
+	default y
+	help
+	  RALF (RealAudio Lossless) decoder.
+	  Supports RealAudio Lossless format.
+	  Generates libhralfdec.a
+
+config BR2_PACKAGE_LIBHAVCODEC_TAK
+	bool "TAK (Tom's lossless Audio Kompressor) decoder"
+	select BR2_PACKAGE_LIBHAVCODEC_COMMON
+	default y
+	help
+	  TAK (Tom's lossless Audio Kompressor) decoder.
+	  Supports TAK lossless audio format.
+	  Generates libhtakdec.a
+
+config BR2_PACKAGE_LIBHAVCODEC_SPEEX
+	bool "Speex decoder"
+	select BR2_PACKAGE_LIBHAVCODEC_COMMON
+	select BR2_PACKAGE_SPEEX
+	default y
+	help
+	  Speex speech codec decoder.
+	  Uses libspeex for decoding. Supports narrowband (8kHz),
+	  wideband (16kHz) and ultra-wideband (32kHz) modes.
+	  Generates libhspeexdec.a.
+	  Note: Requires speex package to be enabled.
+
+config BR2_PACKAGE_LIBHAVCODEC_DEBUG
+	bool "Enable debug output"
+	default n
+	help
+	  Enable debug logging in audio decoder library.
+
+endif # BR2_PACKAGE_LIBHAVCODEC
