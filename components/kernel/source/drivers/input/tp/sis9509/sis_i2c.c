@@ -50,6 +50,13 @@ void PrintBuffer(int start, int length, char *buf)
 	pr_info("\n");
 }
 
+#ifdef CONFIG_SIS9509_DRIVER_GETDATA_IN_INTERRUPT
+/* Output trees whose .config predates the option */
+#ifndef CONFIG_TP_IRQ_I2C_BAUDRATE
+#define CONFIG_TP_IRQ_I2C_BAUDRATE 400000
+#endif
+#endif
+
 static int sis_command_for_read(struct sis_ts_data *ts, int rlength,
 				unsigned char *rdata)
 {
@@ -69,7 +76,22 @@ static int sis_command_for_read(struct sis_ts_data *ts, int rlength,
 	xfer.msgv = msgs;
 	xfer.msgc = 1;
 
-#ifndef CONFIG_SIS9509_DRIVER_GETDATA_IN_INTERRUPT
+#ifdef CONFIG_SIS9509_DRIVER_GETDATA_IN_INTERRUPT
+	/* Only sis_ts_irq_read() owns the bus in interrupt context */
+	if (ts->irq_read_active) {
+		while (retry--) {
+			ret = hc_i2c_transfer_noirq_speed(ts->i2c_id, msgs, 1,
+							  CONFIG_TP_IRQ_I2C_BAUDRATE);
+			if (ret < 0) {
+				pr_err("error.retry = %d\n", retry);
+				continue;
+			}
+			break;
+		}
+
+		return ret;
+	}
+#endif
 	int fd = 0;
 	fd = open(ts->i2c_devpath, O_RDWR);
 
@@ -83,21 +105,6 @@ static int sis_command_for_read(struct sis_ts_data *ts, int rlength,
 	}
 
 	close(fd);
-#else
-	int len2 = strlen(ts->i2c_devpath);
-	char last_char = ts->i2c_devpath[len2 - 1];
-
-	int id = last_char - '0';
-
-	while (retry--) {
-		ret = hc_i2c_transfer_noirq(id, msgs, 1);
-		if (ret < 0) {
-			pr_err("error.retry = %d\n", retry);
-			continue;
-		}
-		break;
-	}
-#endif
 
 	return ret;
 }
@@ -498,17 +505,36 @@ static void sis_tpinfo_clear(struct sisTP_driver_data *TPInfo, int max)
 	TPInfo->fingers = 0;
 }
 
+#ifdef CONFIG_SIS9509_DRIVER_GETDATA_IN_INTERRUPT
+/*
+ * Runs with the I2C bus owned: either directly from sis_ts_irq_handler() when
+ * the bus is idle, or right after another device's transfer on the same bus
+ * ends (normally in the I2C transfer-done interrupt; see hc_i2c_run_or_defer()
+ * for the interrupt state). sis_ts_work_func() enables the GPIO interrupt
+ * again once the touch data has been read.
+ */
+static void sis_ts_irq_read(void *arg)
+{
+	struct sis_ts_data *ts = (struct sis_ts_data *)arg;
+
+	ts->irq_read_active = 1;
+	sis_ts_work_func(&ts->work);
+	ts->irq_read_active = 0;
+}
+#endif
+
 static void sis_ts_irq_handler(uint32_t param)
 {
 	struct sis_ts_data *ts = (struct sis_ts_data *)param;
 
 	gpio_irq_disable(ts->irq);
 	if(ts_bak->is_cmd_mode == MODE_IS_TOUCH) {
-#ifndef CONFIG_SIS9509_DRIVER_GETDATA_IN_INTERRUPT
-		queue_work(sis_wq, &ts->work);
-#else
-		sis_ts_work_func(&ts->work);
+#ifdef CONFIG_SIS9509_DRIVER_GETDATA_IN_INTERRUPT
+		/* 0: read done now, 1: read queued behind the transfer on the wire */
+		if (hc_i2c_run_or_defer(ts->i2c_id, &ts->irq_read) >= 0)
+			return ;
 #endif
+		queue_work(sis_wq, &ts->work);
 	}
 	else {
 #ifdef _DEBUG_REPORT
@@ -586,6 +612,13 @@ static int hc_sis9509_tp_probe(void)
 		return -ENODEV;
 	if (fdt_get_property_string_index(np, "i2c-devpath", 0, &ts->i2c_devpath))
 		return -ENODEV;
+
+#ifdef CONFIG_SIS9509_DRIVER_GETDATA_IN_INTERRUPT
+	ts->i2c_id = hc_i2c_devpath_to_id(ts->i2c_devpath);
+	if (ts->i2c_id < 0)
+		pr_err("invalid i2c-devpath %s, touch data read in task\n", ts->i2c_devpath);
+	hc_i2c_deferred_init(&ts->irq_read, sis_ts_irq_read, ts);
+#endif
 
 	mutex_init(&ts->mutex_wq);
 	/*1. Init Work queue and necessary buffers*/

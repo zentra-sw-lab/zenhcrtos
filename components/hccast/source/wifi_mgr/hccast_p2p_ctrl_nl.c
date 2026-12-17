@@ -316,12 +316,11 @@ void p2p_ctrl_nl_wpas_attr_init(void)
     p2p_ctrl_send_cmd("SET update_config 1");
 #endif
 
-    /*if (HCCAST_NET_WIFI_8800D == hccast_wifi_mgr_get_wifi_model())*/
+    p2p_ctrl_send_cmd(g_mira_param.disable_wfd ? "SET wifi_display 0" : "SET wifi_display 1");
+    p2p_ctrl_send_cmd("SET bssid_filter ");
+    p2p_ctrl_send_cmd("SET p2p_no_group_iface 1");
+    if (!g_mira_param.disable_wfd)
     {
-        p2p_ctrl_send_cmd("SET wifi_display 1");
-        p2p_ctrl_send_cmd("SET bssid_filter ");
-        p2p_ctrl_send_cmd("SET p2p_no_group_iface 1");
-        //p2p_ctrl_send_cmd("WFD_SUBELEM_SET 0 000600111c440006");
         p2p_ctrl_send_cmd("WFD_SUBELEM_SET 7 00020001");
         p2p_ctrl_send_cmd("WFD_SUBELEM_SET 0 00060151022a012c");
         p2p_ctrl_send_cmd("WFD_SUBELEM_SET 1 0006000000000000");
@@ -335,8 +334,11 @@ void p2p_ctrl_nl_wpas_attr_init(void)
     p2p_ctrl_send_cmd("SET p2p_listen_reg_class 81");
     p2p_ctrl_send_cmd("SET p2p_oper_reg_class 81");
     p2p_ctrl_send_cmd("SET p2p_go_intent 7");
-    p2p_ctrl_send_cmd("WFD_SUBELEM_SET 0 00060051022a012c");
-    p2p_ctrl_send_cmd("SET wifi_display 1");
+    if (!g_mira_param.disable_wfd)
+    {
+        p2p_ctrl_send_cmd("WFD_SUBELEM_SET 0 00060051022a012c");
+        p2p_ctrl_send_cmd("SET wifi_display 1");
+    }
     //p2p_ctrl_send_cmd("SET p2p_go_vht 1");
     //p2p_ctrl_send_cmd("SET p2p_go_ht40 1");
 
@@ -379,8 +381,8 @@ void p2p_ctrl_nl_wpas_attr_init(void)
 
 void p2p_ctrl_nl_device_enable(void)
 {
-    p2p_ctrl_send_cmd("DRIVER wfd-enable");
-    p2p_ctrl_send_cmd("SET wifi_display 1");
+    p2p_ctrl_send_cmd(g_mira_param.disable_wfd ? "DRIVER wfd-disable" : "DRIVER wfd-enable");
+    p2p_ctrl_send_cmd(g_mira_param.disable_wfd ? "SET wifi_display 0" : "SET wifi_display 1");
     usleep(200 * 1000);
 
     p2p_ctrl_nl_apply_connect_method();
@@ -824,6 +826,7 @@ bool p2p_ctrl_nl_set_enable(bool enable)
         if (HCCAST_NET_WIFI_ECR6600U == hccast_wifi_mgr_get_wifi_model()
 		|| HCCAST_NET_WIFI_NXP8987 == hccast_wifi_mgr_get_wifi_model()
 		|| HCCAST_NET_WIFI_8800D == hccast_wifi_mgr_get_wifi_model()
+		|| HCCAST_NET_WIFI_8800DC == hccast_wifi_mgr_get_wifi_model()
 		|| HCCAST_NET_WIFI_ATBM6132C == hccast_wifi_mgr_get_wifi_model()
 		|| HCCAST_NET_WIFI_SWT6621S == hccast_wifi_mgr_get_wifi_model())
         {
@@ -838,10 +841,12 @@ bool p2p_ctrl_nl_set_enable(bool enable)
         if (HCCAST_NET_WIFI_ECR6600U == hccast_wifi_mgr_get_wifi_model()
 		|| HCCAST_NET_WIFI_NXP8987 == hccast_wifi_mgr_get_wifi_model()
 		|| HCCAST_NET_WIFI_8800D == hccast_wifi_mgr_get_wifi_model()
+		|| HCCAST_NET_WIFI_8800DC == hccast_wifi_mgr_get_wifi_model()
 		|| HCCAST_NET_WIFI_ATBM6132C == hccast_wifi_mgr_get_wifi_model()
 		|| HCCAST_NET_WIFI_SWT6621S == hccast_wifi_mgr_get_wifi_model())
 	{
-            if (HCCAST_NET_WIFI_8800D != hccast_wifi_mgr_get_wifi_model())
+            if (HCCAST_NET_WIFI_8800D != hccast_wifi_mgr_get_wifi_model()
+                && HCCAST_NET_WIFI_8800DC != hccast_wifi_mgr_get_wifi_model())
                 wifi_ctrl_p2p_remove_group();
             p2p_ctrl_p2p_remove_all();
         }

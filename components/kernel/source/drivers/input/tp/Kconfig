@@ -1,3 +1,32 @@
+choice
+	prompt "i2c speed when reading touch data in interrupt"
+	default CONFIG_TP_IRQ_I2C_400K
+	help
+	  Used by the touch drivers that read touch data in interrupt. Only
+	  those reads run at this speed; the other devices on the bus keep
+	  the bus baudrate from the dts.
+
+config CONFIG_TP_IRQ_I2C_400K
+	bool "400 kHz"
+
+config CONFIG_TP_IRQ_I2C_200K
+	bool "200 kHz"
+
+config CONFIG_TP_IRQ_I2C_100K
+	bool "100 kHz"
+
+config CONFIG_TP_IRQ_I2C_BUS
+	bool "bus baudrate from the dts"
+
+endchoice
+
+config CONFIG_TP_IRQ_I2C_BAUDRATE
+	int
+	default 400000 if CONFIG_TP_IRQ_I2C_400K
+	default 200000 if CONFIG_TP_IRQ_I2C_200K
+	default 100000 if CONFIG_TP_IRQ_I2C_100K
+	default 0
+
 config CONFIG_HC_XPT2046
 	bool "xpt2046"
 	default n

@@ -235,4 +235,9 @@ struct sis_ts_data {
 	unsigned int addr;
 	const char *i2c_devpath;
 	int irq;
+#ifdef CONFIG_SIS9509_DRIVER_GETDATA_IN_INTERRUPT
+	int i2c_id;
+	u8 irq_read_active;	/* set while sis_ts_irq_read() owns the bus */
+	struct hc_i2c_deferred irq_read;
+#endif
 };

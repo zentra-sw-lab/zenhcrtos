@@ -18,15 +18,21 @@
 #define I2C_RETRY_NUMBER                    1
 #define I2C_BUF_LENGTH                      AXS_CMD_MAX_READ_BUF_LEN /*=max(AXS_CMD_MAX_READ_BUF_LEN,AXS_CMD_MAX_WRITE_BUF_LEN)*/
 
+#if CONFIG_HC_AXS15260_GETDATA_IN_INTERRUPT
+/* Output trees whose .config predates the option */
+#ifndef CONFIG_TP_IRQ_I2C_BAUDRATE
+#define CONFIG_TP_IRQ_I2C_BAUDRATE 400000
+#endif
+#endif
+
 static int i2c_transfer(const char *i2c_devpath, struct i2c_msg_s *msgs, int num)
 {
 #if CONFIG_HC_AXS15260_GETDATA_IN_INTERRUPT
-	int len = strlen(i2c_devpath);
-	char last_char = i2c_devpath[len - 1];
-
-	int id = last_char - '0';
-	return hc_i2c_transfer_noirq(id, msgs, num);
-#else
+	/* Only axs_ts_irq_read() owns the bus in interrupt context */
+	if (g_axs_data && g_axs_data->irq_read_active)
+		return hc_i2c_transfer_noirq_speed(g_axs_data->i2c_id, msgs, num,
+						   CONFIG_TP_IRQ_I2C_BAUDRATE);
+#endif
 	int fd = 0;
 	int ret = 0;
 	int retry = 3;
@@ -49,7 +55,6 @@ static int i2c_transfer(const char *i2c_devpath, struct i2c_msg_s *msgs, int num
 	close(fd);
 
 	return ret;
-#endif
 }
 
 static int i2c_master_send(struct i2c_client *client, u8 *buf, ssize_t length)

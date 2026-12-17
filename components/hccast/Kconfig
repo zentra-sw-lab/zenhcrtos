@@ -55,6 +55,14 @@ config BR2_PACKAGE_HCCAST_AIRP2P_SUPPORT
 	help
 	  Support Airp2p	  
 
+config BR2_PACKAGE_HCCAST_HCDROP
+	bool "HCDROP"
+	select BR2_PACKAGE_WOLFSSL
+	select BR2_PACKAGE_PREBUILTS_LIBMDNS
+	default n
+	help
+	  Support HCDROP service
+
 endif
 
 config BR2_PACKAGE_HCCAST_MIRACAST

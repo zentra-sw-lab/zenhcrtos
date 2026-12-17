@@ -794,6 +794,23 @@ static void axs_ts_worker(struct work_struct *work)
 }
 #endif
 
+#if !AXS_INTERRUPT_THREAD && CONFIG_HC_AXS15260_GETDATA_IN_INTERRUPT
+/*
+ * Runs with the I2C bus owned: either directly from axs_ts_interrupt() when
+ * the bus is idle, or right after another device's transfer on the same bus
+ * ends (normally in the I2C transfer-done interrupt; see hc_i2c_run_or_defer()
+ * for the interrupt state). axs_ts_worker() enables the GPIO interrupt again
+ * once the touch data has been read.
+ */
+static void axs_ts_irq_read(void *arg)
+{
+    struct axs_ts_data *ts_data = (struct axs_ts_data *)arg;
+
+    ts_data->irq_read_active = 1;
+    axs_ts_worker(NULL);
+    ts_data->irq_read_active = 0;
+}
+#endif
 
 static void axs_ts_interrupt(uint32_t dev_id)
 {
@@ -813,15 +830,16 @@ static void axs_ts_interrupt(uint32_t dev_id)
         return ;
     }
     gpio_irq_disable(g_axs_data->pdata->irq_gpio);
-#if CONFIG_HC_AXS15260_GETDATA_IN_INTERRUPT
-    axs_ts_worker(NULL);
-#else
     struct axs_ts_data *ts_data = (struct axs_ts_data *)dev_id;
+#if CONFIG_HC_AXS15260_GETDATA_IN_INTERRUPT
+    /* 0: read done now, 1: read queued behind the transfer on the wire */
+    if (hc_i2c_run_or_defer(ts_data->i2c_id, &ts_data->irq_read) >= 0)
+        return ;
+#endif
     if (!work_pending(&ts_data->pen_event_work))
     {
         queue_work(ts_data->ts_workqueue, &ts_data->pen_event_work);
     }
-#endif
     return ;
 #endif
 }
@@ -1519,6 +1537,14 @@ static int axs_ts_probe(const char *path)
         goto exit_release_input;
     }
 #else
+#if CONFIG_HC_AXS15260_GETDATA_IN_INTERRUPT
+    ts_data->i2c_id = hc_i2c_devpath_to_id(ts_data->client->adapter);
+    if (ts_data->i2c_id < 0)
+    {
+        AXS_ERROR("invalid i2c-devpath %s, touch data read in task", ts_data->client->adapter);
+    }
+    hc_i2c_deferred_init(&ts_data->irq_read, axs_ts_irq_read, ts_data);
+#endif
     gpio_configure(ts_data->pdata->irq_gpio, GPIO_DIR_INPUT | GPIO_IRQ_FALLING);
     err = gpio_irq_request(ts_data->pdata->irq_gpio, axs_ts_interrupt, (uint32_t)ts_data);
     if (err)

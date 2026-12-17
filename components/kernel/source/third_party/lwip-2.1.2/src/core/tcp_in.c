@@ -678,6 +678,10 @@ tcp_listen_input(struct tcp_pcb_listen *pcb)
     npcb->local_port = pcb->local_port;
     npcb->remote_port = tcphdr->src;
     npcb->state = SYN_RCVD;
+#if LWIP_WND_SCALE
+    npcb->rcv_wnd_limit = pcb->rcv_wnd_limit;
+    npcb->rcv_wnd = npcb->rcv_ann_wnd = TCPWND_MIN16(TCP_WND_CONFIGURED(npcb));
+#endif
     npcb->rcv_nxt = seqno + 1;
     npcb->rcv_ann_right_edge = npcb->rcv_nxt;
     iss = tcp_next_iss(npcb);
@@ -1966,12 +1970,13 @@ tcp_parseopt(struct tcp_pcb *pcb)
             if (pcb->snd_scale > 14U) {
               pcb->snd_scale = 14U;
             }
-            pcb->rcv_scale = TCP_RCV_SCALE;
+            const tcpwnd_size_t window = TCP_WND_CONFIGURED(pcb);
+            pcb->rcv_scale = tcp_rcv_window_scale(pcb);
             tcp_set_flags(pcb, TF_WND_SCALE);
             /* window scaling is enabled, we can use the full receive window */
-            LWIP_ASSERT("window not at default value", pcb->rcv_wnd == TCPWND_MIN16(TCP_WND));
-            LWIP_ASSERT("window not at default value", pcb->rcv_ann_wnd == TCPWND_MIN16(TCP_WND));
-            pcb->rcv_wnd = pcb->rcv_ann_wnd = TCP_WND;
+            LWIP_ASSERT("unexpected unscaled window", pcb->rcv_wnd == TCPWND_MIN16(window));
+            LWIP_ASSERT("unexpected unscaled advertised window", pcb->rcv_ann_wnd == TCPWND_MIN16(window));
+            pcb->rcv_wnd = pcb->rcv_ann_wnd = window;
           }
           break;
 #endif /* LWIP_WND_SCALE */

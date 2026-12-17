@@ -158,6 +158,12 @@ if(HCCAST_AIRCAST)
 	add_definitions(-DSUPPORT_AIRCAST)
 endif()
 
+if(HCCAST_HCDROP)
+	file(GLOB LIBHCCAST_HCDROP
+		hcdrop/hccast_hcdrop_service.c
+	)
+endif()
+
 if(HCCAST_AIRCAST_MIRROR_ONLY)
 	add_definitions(-DAIRCAST_SUPPORT_MIRROR_ONLY)
 endif()
@@ -228,7 +234,7 @@ if(WIRELESS_CASTING)
 		httpd/hccast_httpd_service.c
 		httpd/hccast_web_interface.c
 	)
-	add_library(hccast-wl ${LIB_TYPE} ${LIBHCCAST_WIRELESS} ${LIBHCCAST_DLNA} ${LIBHCCAST_AIRCAST} ${LIBHCCAST_MIRACAST} ${LIBHCCAST_DIAL} ${LIBHCCAST_HCLINK} ${LIBHCCAST_QPLAY})
+	add_library(hccast-wl ${LIB_TYPE} ${LIBHCCAST_WIRELESS} ${LIBHCCAST_DLNA} ${LIBHCCAST_AIRCAST} ${LIBHCCAST_MIRACAST} ${LIBHCCAST_DIAL} ${LIBHCCAST_HCLINK} ${LIBHCCAST_QPLAY} ${LIBHCCAST_HCDROP})
 	install(TARGETS hccast-wl LIBRARY DESTINATION lib ARCHIVE DESTINATION lib)
 endif()
 

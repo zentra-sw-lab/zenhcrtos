@@ -114,6 +114,12 @@ struct goodix_ts_data {
 #endif
 	struct work_struct *worker;
 	struct delayed_work ddeel_data_work;
+#ifdef CONFIG_GT911_DRIVER_GETDATA_IN_INTERRUPT
+	int i2c_id;
+	u32 irq_i2c_baudrate;	/* 0: bus baudrate from the dts */
+	u8 irq_read_active;	/* set while goodix_ts_irq_read() owns the bus */
+	struct hc_i2c_deferred irq_read;
+#endif
 };
 
 extern u16 show_len;

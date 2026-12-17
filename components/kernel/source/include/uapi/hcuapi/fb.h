@@ -17,6 +17,9 @@
 #define HCFBIOGET_ENHANCE_RGB		_IOR(HCFB_IOCBASE, 9, hcfb_enhance_rgb_t)
 #define HCFBIOGET_TRANSFORM		_IOR(HCFB_IOCBASE, 10, hcfb_transform_t)
 #define HCFBIOSET_TRANSFORM		_IOW(HCFB_IOCBASE, 11, hcfb_transform_t)
+/* Reclaimable buffers remain blank after acquire; SET takes scalar 0 or 1. */
+#define HCFBIOGET_BUFFER_RECLAIMABLE	_IOR(HCFB_IOCBASE, 12, unsigned int)
+#define HCFBIOSET_BUFFER_ACTIVE		_IO(HCFB_IOCBASE, 13)
 
 typedef enum HCFB_COLOR_FMT {
 	HCFB_FMT_RGB888 = 0x00,

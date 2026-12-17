@@ -3145,6 +3145,20 @@ lwip_getsockopt_impl(int s, int level, int optname, void *optval, socklen_t *opt
     case IPPROTO_TCP:
       /* Special case: all IPPROTO_TCP option take an int */
       LWIP_SOCKOPT_CHECK_OPTLEN_CONN_PCB_TYPE(sock, *optlen, int, NETCONN_TCP);
+#if LWIP_WND_SCALE && defined(TCP_WINDOW_CLAMP)
+      if (optname == TCP_WINDOW_CLAMP) {
+        struct tcp_pcb *pcb = sock->conn->pcb.tcp;
+        if (pcb->state == LISTEN) {
+          struct tcp_pcb_listen *listener = (struct tcp_pcb_listen *)pcb;
+          *(int *)optval = (int)TCP_WND_CONFIGURED(listener);
+        } else {
+          *(int *)optval = (int)((pcb->state == CLOSED || pcb->state == SYN_SENT)
+                                ? TCP_WND_CONFIGURED(pcb) : TCP_WND_MAX(pcb));
+        }
+        *optlen = sizeof(int);
+        break;
+      }
+#endif
       if (sock->conn->pcb.tcp->state == LISTEN) {
         done_socket(sock);
         return EINVAL;
@@ -3623,6 +3637,19 @@ lwip_setsockopt_impl(int s, int level, int optname, const void *optval, socklen_
         return EINVAL;
       }
       switch (optname) {
+#if LWIP_WND_SCALE && defined(TCP_WINDOW_CLAMP)
+        case TCP_WINDOW_CLAMP: {
+          struct tcp_pcb *pcb = sock->conn->pcb.tcp;
+          int window = *(const int *)optval;
+          /* The scale is negotiated on SYN; set the limit before connect/listen. */
+          if (pcb->state != CLOSED || window < TCP_MSS || window > 4 * 1024 * 1024) {
+            err = EINVAL;
+          } else {
+            pcb->rcv_wnd_limit = (tcpwnd_size_t)window;
+          }
+          break;
+        }
+#endif
         case TCP_NODELAY:
           if (*(const int *)optval) {
             tcp_nagle_disable(sock->conn->pcb.tcp);

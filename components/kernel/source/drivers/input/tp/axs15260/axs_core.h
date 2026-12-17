@@ -161,6 +161,11 @@ struct axs_ts_data
     struct workqueue_struct *ts_workqueue;
     struct work_struct fwupg_work;
     struct work_struct  pen_event_work;
+#if CONFIG_HC_AXS15260_GETDATA_IN_INTERRUPT
+    int i2c_id;
+    u8 irq_read_active;	/* set while axs_ts_irq_read() owns the bus */
+    struct hc_i2c_deferred irq_read;
+#endif
     struct delayed_work esd_check_work;
     struct delayed_work pen_event_check_work;
 

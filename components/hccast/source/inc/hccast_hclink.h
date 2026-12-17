@@ -195,6 +195,7 @@ int hccast_hclink_service_init(hccast_hclink_evt_notifer notifier);
 int hccast_hclink_service_start(hccast_hclink_args_t *config);
 int hccast_hclink_service_stop();
 int hccast_hclink_service_mc_restart(void);
+int hccast_hclink_service_mc_stop(void);
 int hccast_hclink_service_is_started(void);
 int hccast_hclink_p2p_enable(void);
 int hccast_hclink_p2p_disable(void);

@@ -125,7 +125,9 @@ struct hcfb_device {
 #define HCFB_BUFFER_SOURCE_MMZ0   1
 #define HCFB_BUFFER_SOURCE_NONE   2
 #define HCFB_BUFFER_SOURCE_STATIC_ALLOC 3
+#define HCFB_BUFFER_SOURCE_MMZ1   4
 	int buffer_source;
+	bool buffer_suspended;
 
 	wait_queue_head_t wait;
 	int vblank_ntkey;

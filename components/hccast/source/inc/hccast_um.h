@@ -295,6 +295,7 @@ int hccast_ium_set_demo_mode(int enable);
 int hccast_ium_set_hid_onoff(int on);
 int hccast_ium_hid_init(void);
 int hccast_ium_hidm_init(void);
+int hccast_ium_trust_mode_set(int enable);
 
 int hccast_aum_init(hccast_um_cb event_cb);
 int hccast_aum_start(hccast_aum_param_t *param, hccast_um_cb event_cb);

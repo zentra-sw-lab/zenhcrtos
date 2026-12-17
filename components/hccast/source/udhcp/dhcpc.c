@@ -1042,7 +1042,7 @@ int udhcpc_start(udhcp_conf_t *conf)
 
 EXIT:
     pthread_mutex_unlock(&g_udhcpc_mutex);
-    return -1;
+    return ret;
 }
 
 int udhcpc_stop(udhcp_conf_t *conf)

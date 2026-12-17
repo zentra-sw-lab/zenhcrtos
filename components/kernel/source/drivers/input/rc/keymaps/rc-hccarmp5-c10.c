@@ -106,7 +106,6 @@ static struct rc_map_table hccarmp5_c10[] = {
 	 *                         */
 	{ 0x01, KEY_PLAY   },
 	{ 0x5f, KEY_PAUSE  },
-	{ 0x19, KEY_STOP   },
 	{ 0x58, KEY_RECORD },
 
 	/*  0x56  0x57  0x1f  0x5b *
@@ -124,6 +123,49 @@ static struct rc_map_table hccarmp5_c10[] = {
 	 *                              */
 	{ 0x14, KEY_VOLUMEUP    },
 	{ 0x13, KEY_VOLUMEDOWN  },
+
+
+	//弯刀方控
+	{ 0x40, KEY_RIGHTSHIFT }, //+
+	{ 0x44, KEY_LEFTSHIFT },//-
+	{ 0x09, KEY_OK },//Ok
+	{ 0x47, KEY_PAGEUP },//《《
+	{ 0x45, KEY_PAGEDOWN },//》》
+	{ 0x07, KEY_MODE },//mode
+	{ 0x46, KEY_ZOOM },//BND
+	
+	{ 0x15, KEY_BLUE }, //RPT
+	{ 0x19, KEY_GREEN },//YINSHIP
+	{ 0x0d, KEY_RECORD },//DH
+	{ 0x43, KEY_RED },//JINGYING
+	
+	
+	//长遥控器
+	{ 0xef1d, KEY_RED },//CAM
+
+	//MUTE在最上面的遥控器
+	{ 0x150, KEY_RED },//MUTE
+	{ 0x108, KEY_MODE },//MODE
+	{ 0x15e, KEY_MENU },//MENU
+	{ 0x11C, KEY_POWER },//POWER
+	{ 0x107, KEY_RIGHTSHIFT },//VO+
+	{ 0x113, KEY_LEFTSHIFT },//VO-
+	{ 0x103, KEY_OK },//Ok
+	{ 0x140, KEY_PAGEDOWN },//>>
+	{ 0x141, KEY_PAGEUP },//《
+	{ 0x101, KEY_AGAIN },//接电话
+	{ 0x100, KEY_FAVORITES },//挂电话
+	{ 0x10c, KEY_NUMERIC_0 },
+	{ 0x14a, KEY_NUMERIC_1 },
+	{ 0x106, KEY_NUMERIC_2 },
+	{ 0x102, KEY_NUMERIC_3 },
+	{ 0x10a, KEY_NUMERIC_4 },
+	{ 0x146, KEY_NUMERIC_5 },
+	{ 0x142, KEY_NUMERIC_6 },
+	{ 0x149, KEY_NUMERIC_7 },
+	{ 0x10b, KEY_NUMERIC_8 },
+	{ 0x148, KEY_NUMERIC_9 },
+
 };
 
 static struct rc_map_list hccarmp5_c10_map = {

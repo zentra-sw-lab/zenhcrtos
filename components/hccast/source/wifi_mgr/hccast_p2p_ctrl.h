@@ -20,6 +20,7 @@ typedef struct _p2p_in_param_st
     int  oper_channel;                               // p2p oper channel
     p2p_ctrl_state_callback state_update_func;       // p2p stat update func
     p2p_ctrl_set_res_callback res_set_func;          // p2p set resolution
+    bool disable_wfd;                              // advertise plain Wi-Fi Direct
 } p2p_param_st;
 
 typedef struct _p2p_peer_result_st_

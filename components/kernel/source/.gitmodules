@@ -1,3 +1,3 @@
 [submodule "hcuapi"]
 	path = include/uapi/hcuapi
-	url = https://gitlab.hichiptech.com:62443/sw/hclinux_sdk/hcuapi.git
+	url = ssh://git@hichiptech.gitlab.com:33888/hclinux_sdk/hcuapi.git

@@ -1267,7 +1267,7 @@ void hccast_wifi_mgr_p2p_set_user_state_cb(hccast_wifi_mgr_p2p_state_callback cb
     g_p2p_user_state_cb = cb;
 }
 
-int hccast_wifi_mgr_p2p_state_bridge(hccast_p2p_state_e state)
+static int hccast_wifi_mgr_p2p_notify(hccast_p2p_state_e state, bool manage_ap_sta)
 {
     hccast_wifi_event_e event = hccast_wifi_mgr_p2p_state_to_event(state);
     int ret = 0;
@@ -1289,13 +1289,16 @@ int hccast_wifi_mgr_p2p_state_bridge(hccast_p2p_state_e state)
         wifi_event_callback(event, NULL, &state);
     }
 
-    if (state == HCCAST_P2P_STATE_CONNECTING)
+    if (manage_ap_sta)
     {
-        hccast_wifi_mgr_p2p_prepare_connecting();
-    }
-    else if (state == HCCAST_P2P_STATE_LISTEN)
-    {
-        hccast_wifi_mgr_p2p_prepare_listen();
+        if (state == HCCAST_P2P_STATE_CONNECTING)
+        {
+            hccast_wifi_mgr_p2p_prepare_connecting();
+        }
+        else if (state == HCCAST_P2P_STATE_LISTEN)
+        {
+            hccast_wifi_mgr_p2p_prepare_listen();
+        }
     }
 
     // callback to bearer module
@@ -1305,6 +1308,16 @@ int hccast_wifi_mgr_p2p_state_bridge(hccast_p2p_state_e state)
     }
 
     return ret;
+}
+
+int hccast_wifi_mgr_p2p_state_bridge(hccast_p2p_state_e state)
+{
+    return hccast_wifi_mgr_p2p_notify(state, true);
+}
+
+int hccast_wifi_mgr_p2p_only_state_bridge(hccast_p2p_state_e state)
+{
+    return hccast_wifi_mgr_p2p_notify(state, false);
 }
 
 /**
@@ -1869,6 +1882,17 @@ int hccast_wifi_wpa_start(void)
     ret = wifi_ctrl_p2p_thread_start();
 #endif
     return ret;   
+}
+
+int hccast_wifi_wpa_start_p2p_only(void)
+{
+#if defined(HC_RTOS) && defined(WIFI_RTL_SUPPORT)
+    if (hccast_wifi_mgr_get_wifi_model() == HCCAST_NET_WIFI_8733BU)
+    {
+        return wifi_ctrl_wpas_p2p_only_thread_start();
+    }
+#endif
+    return HCCAST_WIFI_ERR_CMD_PARAMS_ERROR;
 }
 
 int hccast_wifi_wpa_stop(void)

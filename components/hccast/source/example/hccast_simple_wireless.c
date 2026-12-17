@@ -143,6 +143,28 @@ static void castapp_process_hotplug_msg(unsigned char *msg)
             hccast_wifi_mgr_set_wifi_model(HCCAST_NET_WIFI_8822CU);
             return ;
         }
+        else if (strstr(msg, "INFO=vA69Cp8D81") ||
+                 strstr(msg, "INFO=vA69Cp8D41") ||
+                 strstr(msg, "INFO=v368Bp8D45"))
+        {
+            printf("Wi-Fi probed aic8800d\n");
+            castapp_probed_wifi = HCCAST_NET_WIFI_8800D;
+            hccast_wifi_mgr_set_wifi_model(HCCAST_NET_WIFI_8800D);
+            hccast_wifi_mgr_set_ap_ifname("wlan0");
+            hccast_wifi_mgr_set_sta_ifname("wlan1");
+            hccast_wifi_mgr_set_p2p_ifname("p2p0");
+            return ;
+        }
+        else if (strstr(msg, "INFO=vA69Cp88DC"))
+        {
+            printf("Wi-Fi probed aic8800dc\n");
+            castapp_probed_wifi = HCCAST_NET_WIFI_8800DC;
+            hccast_wifi_mgr_set_wifi_model(HCCAST_NET_WIFI_8800DC);
+            hccast_wifi_mgr_set_ap_ifname("wlan0");
+            hccast_wifi_mgr_set_sta_ifname("wlan1");
+            hccast_wifi_mgr_set_p2p_ifname("p2p0");
+            return ;
+        }
     }
 }
 

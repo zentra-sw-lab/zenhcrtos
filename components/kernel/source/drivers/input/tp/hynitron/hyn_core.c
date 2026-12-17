@@ -515,11 +515,30 @@ static void hyn_resum_work(struct work_struct *work)
     hyn_resum(hyn_data->dev);
 }
 
+#if CONFIG_HC_HYNITRON_GETDATA_IN_INTERRUPT
+/*
+ * Runs with the I2C bus owned: either directly from hyn_irq_handler() when the
+ * bus is idle, or right after another device's transfer on the same bus ends
+ * (normally in the I2C transfer-done interrupt; see hc_i2c_run_or_defer() for
+ * the interrupt state).
+ */
+static void hyn_irq_read(void *arg)
+{
+	struct hyn_ts_data *ts_data = (struct hyn_ts_data *)arg;
+
+	ts_data->irq_read_active = 1;
+	hyn_irq_report_work(NULL);
+	ts_data->irq_read_active = 0;
+}
+#endif
+
 static void hyn_irq_handler(uint32_t data)
 {
 #if CONFIG_HC_HYNITRON_GETDATA_IN_INTERRUPT
-	hyn_irq_report_work(NULL);
-#else
+	/* 0: read done now, 1: read queued behind the transfer on the wire */
+	if (hc_i2c_run_or_defer(hyn_data->i2c_id, &hyn_data->irq_read) >= 0)
+		return;
+#endif
 	atomic_set(&hyn_data->hyn_irq_flg,1);
     if(hyn_data->work_mode < DIFF_MODE){
          queue_work(hyn_data->hyn_workqueue,&hyn_data->work_report);
@@ -530,7 +549,6 @@ static void hyn_irq_handler(uint32_t data)
     else{
         wake_up(&hyn_data->wait_irq);
     }
-#endif
 
     return;
 }
@@ -690,6 +708,14 @@ static int hyn_ts_probe(const char* path)
         HYN_ERROR("gesture_init failed");
         goto FREE_RESOURCE;
     }
+#endif
+
+#if CONFIG_HC_HYNITRON_GETDATA_IN_INTERRUPT
+    ts_data->i2c_id = hc_i2c_devpath_to_id(ts_data->client->adapter);
+    if(ts_data->i2c_id < 0){
+        HYN_ERROR("invalid i2c-devpath %s, touch data read in task", ts_data->client->adapter);
+    }
+    hc_i2c_deferred_init(&ts_data->irq_read, hyn_irq_read, ts_data);
 #endif
 
     gpio_configure(ts_data->plat_data.irq_gpio, GPIO_DIR_INPUT | GPIO_IRQ_FALLING);

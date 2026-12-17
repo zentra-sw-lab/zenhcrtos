@@ -32,6 +32,7 @@ config CONFIG_APPS_NAME
 	default "sorting" if BR2_PACKAGE_APPS_HSTUDIO_SORTING
 	default "loadboard" if BR2_PACKAGE_APPS_HSTUDIO_LOADBOARD
 	default "hcauth-verify" if BR2_PACKAGE_APPS_HCAUTH_VERIFY
+	default "ctxscreen" if BR2_PACKAGE_APPS_CTXSCREEN
 	default "hclinkapp" if BR2_PACKAGE_APPS_HCLINK
 	default "hcrtosapp"
 	
@@ -87,5 +88,6 @@ source "apps-dualscreen/Kconfig"
 source "apps-hstudio-multidis/Kconfig"
 source "apps-hcauth-verify/Kconfig"
 source "apps-hclink/Kconfig"
+source "apps-ctxscreen/Kconfig"
 endmenu
 endmenu

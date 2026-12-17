@@ -110,6 +110,12 @@ int hccast_hclink_p2p_enable(void)
     hccast_p2p_session_ops_t session_ops = {0};
 
     pthread_mutex_lock(&g_hclink_p2p_enable_mutex);
+    if (!g_hclink_service_started)
+    {
+        pthread_mutex_unlock(&g_hclink_p2p_enable_mutex);
+        return 0;
+    }
+
     if (g_hclink_p2p_enable)
     {
         hccast_log(LL_NOTICE, "HCLink P2P already enable\n");
@@ -132,7 +138,10 @@ int hccast_hclink_p2p_enable(void)
 
         hccast_wifi_p2p_param_t p2p_param = {0};
         strncpy(p2p_param.p2p_ifname, evt_arg.wifi_p2p_param.p2p_ifname, sizeof(p2p_param.p2p_ifname));
-        strncpy(p2p_param.device_name, evt_arg.wifi_p2p_param.device_name, sizeof(p2p_param.device_name));
+        if (strlen(evt_arg.wifi_p2p_param.device_name) > 0)
+            strncpy(p2p_param.device_name, evt_arg.wifi_p2p_param.device_name, sizeof(p2p_param.device_name));
+        else
+            strncpy(p2p_param.device_name, g_hclink_args.service_name, sizeof(p2p_param.device_name));
         p2p_param.listen_channel = evt_arg.wifi_p2p_param.listen_channel;
 
         int ret = hccast_p2p_bearer_acquire(HCCAST_P2P_BEARER_OWNER_HCLINK, &p2p_param);
@@ -498,6 +507,8 @@ int hccast_hclink_service_start(hccast_hclink_args_t *config)
     args.av_func._audio_feed = hccast_hclink_audio_feed;
     args.av_func._audio_close = hccast_hclink_audio_close;
 
+	g_hclink_service_started = 1;
+
     if (g_hclink_args.mode == HCCAST_HCLINK_MODE_P2P)
     {
         hccast_hclink_p2p_enable();
@@ -505,7 +516,6 @@ int hccast_hclink_service_start(hccast_hclink_args_t *config)
 
     hclink_start(&args);
 
-    g_hclink_service_started = 1;
     hccast_log(LL_NOTICE, "%s format: %d, fps: %d, baudrate: %d.\n", __func__, args.video_format, args.fps, args.baudrate);
     hccast_log(LL_NOTICE, "%s hclink start done.\n", __func__);
 
@@ -562,6 +572,22 @@ int hccast_hclink_service_mc_restart(void)
         hccast_log(LL_NOTICE, "%s hclink restart mc.\n", __func__);
         hclink_mc_restart();
         hccast_log(LL_NOTICE, "%s hclink restart mc done.\n", __func__);
+    }
+
+    pthread_mutex_unlock(&g_hclink_mutex);
+
+    return 0;
+}
+
+int hccast_hclink_service_mc_stop(void)
+{
+    pthread_mutex_lock(&g_hclink_mutex);
+
+    if (g_hclink_service_started)
+    {
+        hccast_log(LL_NOTICE, "%s hclink stop mc.\n", __func__);
+        hclink_mc_stop();
+        hccast_log(LL_NOTICE, "%s hclink stop mc done.\n", __func__);
     }
 
     pthread_mutex_unlock(&g_hclink_mutex);

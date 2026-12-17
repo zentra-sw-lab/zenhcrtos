@@ -241,6 +241,8 @@ extern uint32_t ________swap32(uint32_t x);
 #endif
 #define TCP_DELACK_TIMEOUT              3
 #define TCP_WND_UPDATE_THRESHOLD        (TCP_WND / 4)
+/* Keep the reorder queue bounded when a socket asks for a larger receive window. */
+#define TCP_OOSEQ_BYTES_LIMIT(pcb)      (TCP_WND)
 
 
 // Options in old lwipopts.h but kept in Defaults with new opt.h

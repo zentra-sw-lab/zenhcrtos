@@ -588,6 +588,9 @@ int hccast_wifi_mgr_udhcpc_stop(void);
  * @return The return value is the return value of the function p2p_ctrl_init.
  */
 int hccast_wifi_mgr_p2p_init(hccast_wifi_p2p_param_t* p2p_param);
+int hccast_wifi_mgr_receiver_start(const hccast_wifi_p2p_param_t *params);
+int hccast_wifi_mgr_receiver_listen(void);
+void hccast_wifi_mgr_receiver_stop(void);
 
 int hccast_wifi_mgr_p2p_session_register(const hccast_p2p_session_ops_t *ops);
 int hccast_wifi_mgr_p2p_session_unregister(hccast_p2p_proto_e proto);
@@ -831,6 +834,9 @@ int hccast_wifi_mgr_power_on(hccast_wifi_pm_e mode);
 int hccast_wifi_mgr_power_off(hccast_wifi_pm_e mode);
 int hccast_wifi_mgr_p2p_send_cmd(char *cmd);
 int hccast_wifi_wpa_start(void);
+/* HCRTOS RTL8733BU receiver: start WPA on the configured P2P interface only.
+ * The caller brings up that interface first and stops WPA with hccast_wifi_wpa_stop(). */
+int hccast_wifi_wpa_start_p2p_only(void);
 int hccast_wifi_wpa_stop(void);
 int hccast_wifi_mgr_p2p_add_bonjour_service(char *name, char *type, int port);
 int hccast_wifi_mgr_p2p_del_bonjour_service(char *name, char *type, int port);

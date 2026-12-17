@@ -350,6 +350,7 @@ int p2p_ctrl_set_p2p_op_mode(int type)
         case HCCAST_NET_WIFI_ATBM6132C:
         case HCCAST_NET_WIFI_NXP8987:
         case HCCAST_NET_WIFI_8800D:
+        case HCCAST_NET_WIFI_8800DC:
 		case HCCAST_NET_WIFI_SWT6621S:
             g_p2p_op_mode = HCCAST_P2P_OP_NL;
             break;
@@ -369,6 +370,7 @@ int p2p_ctrl_set_p2p_op_mode(int type)
             break;
 #else
         case HCCAST_NET_WIFI_8800D:
+        case HCCAST_NET_WIFI_8800DC:
         case HCCAST_NET_WIFI_8733BU:
         case HCCAST_NET_WIFI_8733BS:
         case HCCAST_NET_WIFI_8822CS:

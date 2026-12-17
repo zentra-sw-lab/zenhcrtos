@@ -1,0 +1,4 @@
+CTXScreen A3100 wireless extended display receiver
+Wi-Fi Direct PBC, H.264 up to 1920x1080 at 60 Hz, stereo 48 kHz PCM.
+On Windows select the receiver in Wi-Fi Direct discovery. Use the serial console
+command "ctxscreen status" to inspect session, media and hardware decode counters.

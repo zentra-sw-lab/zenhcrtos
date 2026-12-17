@@ -75,6 +75,15 @@ int get_config_wifi_aic_testmode(void)
 	#endif
 }
 
+int get_config_wifi_aic_adap_test(void)
+{
+	#ifdef CONFIG_WIFI_AIC_ADAP_TEST
+	return CONFIG_WIFI_AIC_ADAP_TEST;
+	#else
+	return 0;
+	#endif
+}
+
 int get_config_wifi_rate_set(void)
 {
   #ifdef CONFIG_WIFI_RATE_SET

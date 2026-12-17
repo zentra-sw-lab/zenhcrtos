@@ -373,6 +373,7 @@ int wifi_ctrl_wpas_hostap_interface_enable(bool enable);
 int wifi_ctrl_wpas_hostap_get_sta_num(void);
 int wifi_ctrl_wpas_hostap_get_status(hccast_wifi_hostap_status_result_t *result);
 int wifi_ctrl_wpas_p2p_thread_start(void);
+int wifi_ctrl_wpas_p2p_only_thread_start(void);
 int wifi_ctrl_wpas_p2p_thread_stop(void);
 int wifi_ctrl_wpas_p2p_wps_pbc(void);
 int wifi_ctrl_wpas_p2p_wps_pbc_ex(char *bssid, char *peer_mac);

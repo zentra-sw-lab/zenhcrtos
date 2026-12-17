@@ -25,6 +25,7 @@
 #include <kernel/drivers/hc_clk_gate.h>
 
 #include <kernel/completion.h>
+#include <asm/irqflags.h>
 #include "i2c_reg_struct.h"
 
 #define ISR_TDI			(1 << 0)  // trans_done
@@ -135,14 +136,28 @@ struct hc_i2cdev_s {
 	int		widx;
 	unsigned long	timeout;
 
-	struct completion	r_completion;
-	struct completion	w_completion;
-	struct completion	completion;
+	/* Bus arbitration, see hc_i2c_run_or_defer() */
+	volatile int	hw_active;
+	volatile int	hw_err;
+	uint8_t		*rbuf;
+	int		rlen;
+	struct hc_i2c_deferred	*defer_head;
+	struct hc_i2c_deferred	*defer_tail;
+
+	/* Offset of a write-then-read, programmed when the read starts */
+	uint8_t		sh_ssar;
+	uint8_t		sh_ssar_en;
+	uint8_t		sh_offset[3];
+	uint8_t		sh_eddc_addr;
+	uint8_t		sh_seg_pointer;
+
+	struct completion	done;
 	QueueHandle_t	 lock;
 	uint8_t		tmpbuffer[HC_I2C_TMPBUFFER_DEPTH];
 };
 
 static void hc_i2c_master_init(struct hc_i2cdev_s *priv);
+static void hc_i2c_set_speed(i2c_reg_t *reg, uint32_t bps);
 
 static int hc_i2c_wait_host_ready(struct hc_i2cdev_s *priv,
 				  unsigned long timeout_jiffies)
@@ -269,36 +284,58 @@ static int hc_i2c_wait_fifo_not_empty(struct hc_i2cdev_s *priv,
 	return -ETIMEDOUT;
 }
 
-static void hc_i2c_interrupt(uint32_t param)
+#define IER_XFER_END		(IER_TDI | IER_DNEE | IER_DBIE | IER_ARBLI)
+#define ISR_XFER_ERR		(ISR_DNEE | ISR_DBIE | ISR_ARBLI)
+#define HOST_IDLE_WAIT_US	2000
+
+/*
+ * Bus arbitration for hc_i2c_run_or_defer():
+ *
+ * A transfer is programmed and started (ST) inside one irq-off section, which
+ * also sets hw_active. Whoever ends the transfer (the transfer-done interrupt,
+ * a timeout, or the polling loop of a long plain read) clears hw_active and
+ * runs the deferred list in the same irq-off section. Nothing a later transfer
+ * depends on is left in the controller between two transfers (the offset of a
+ * write-then-read is kept in the sh_* fields and programmed at read start), so
+ * a deferred callback may use the controller through hc_i2c_transfer_noirq().
+ */
+
+static void hc_i2c_wait_host_idle_atomic(i2c_reg_t *reg)
 {
-	struct hc_i2cdev_s *priv = (struct hc_i2cdev_s *)param;
-	uint8_t *wdata = priv->msg.buffer;
-	i2c_reg_t *reg = priv->base;
+	struct timeval start;
+	struct timeval tv;
 
-	uint8_t status2 = reg->isr2.val;
-	reg->isr1.val = 0xff;
-	reg->isr2.val = 0xff;
-
-	if (priv->msg.flags & I2C_M_READ && ((status2 & ISR_TDI) == ISR_TDI))
-		complete(&priv->r_completion);
-	else if (((priv->msg.flags & I2C_M_READ) == 0) && ((status2 & ISR_TDI) == ISR_TDI))
-		complete(&priv->w_completion);
-	else {
-		while (priv->widx) {
-			if (reg->hsr2.tx_fifo_full == 1) {
-				break;
-			}
-
-			reg->data_register = wdata[priv->msg.length - priv->widx];
-			priv->widx--;
-		}
-
-		if (priv->widx == 0)
-			complete(&priv->completion);
+	gettimeofday(&start, NULL);
+	while (reg->hsr.host_busy) {
+		gettimeofday(&tv, NULL);
+		if ((tv.tv_sec - start.tv_sec) * 1000000 + (tv.tv_usec - start.tv_usec) >= HOST_IDLE_WAIT_US)
+			break;
 	}
 }
 
-static int __hc_i2c_read_msg(struct hc_i2cdev_s *priv, int rlen, uint8_t *rdata)
+/* Called with irqs off and hw_active == 0 */
+static void hc_i2c_run_deferred(struct hc_i2cdev_s *priv)
+{
+	struct hc_i2c_deferred *d;
+
+	if (!priv->defer_head)
+		return;
+
+	/* An error interrupt may come while STOP is still being sent */
+	hc_i2c_wait_host_idle_atomic(priv->base);
+
+	while ((d = priv->defer_head) != NULL) {
+		priv->defer_head = d->next;
+		if (!priv->defer_head)
+			priv->defer_tail = NULL;
+		d->next = NULL;
+		d->pending = 0;
+		d->fn(d->arg);
+	}
+}
+
+/* Register setup shared by every transfer, called with irqs off */
+static void hc_i2c_hw_setup(struct hc_i2cdev_s *priv)
 {
 	i2c_reg_t *reg = priv->base;
 
@@ -307,35 +344,145 @@ static int __hc_i2c_read_msg(struct hc_i2cdev_s *priv, int rlen, uint8_t *rdata)
 	reg->ier2.val &= ~(IER_TDI | IER_DNEE | IER_DBIE | IER_ARBLI);
 	reg->isr2.val = (IER_TDI | IER_DNEE | IER_DBIE | IER_ARBLI);
 	reg->sar.val = priv->msg.addr << 1;
+}
+
+/* Program the offset of a write-then-read saved by hc_i2c_write_msg() */
+static void hc_i2c_hw_load_offset(struct hc_i2cdev_s *priv)
+{
+	i2c_reg_t *reg = priv->base;
+	int j;
+
+	if (priv->eddc_flag) {
+		reg->eddc_addr = priv->sh_eddc_addr;
+		reg->seg_pointer = priv->sh_seg_pointer;
+	}
+
+	reg->ssar.val = priv->sh_ssar;
+	reg->scb_ssar_en.val = priv->sh_ssar_en;
+	for (j = 0; j < priv->sh_ssar_en; j++)
+		reg->dev_offset_byte2[j] = priv->sh_offset[j];
+}
+
+/* Start the transfer set up by the caller, with irqs off */
+static void hc_i2c_hw_start(struct hc_i2cdev_s *priv, uint8_t hcr)
+{
+	i2c_reg_t *reg = priv->base;
+
+	priv->hw_err = 0;
+	priv->done.done = 0;	/* drop a completion left by a timed-out transfer */
+	priv->hw_active = 1;
+
+	reg->ier2.val |= IER_XFER_END;
+	reg->hcr.val |= hcr;
+	reg->hcr.val |= HCR_ST;
+}
+
+/* End the transfer in flight and hand the bus to deferred callbacks, irqs off */
+static void hc_i2c_hw_end(struct hc_i2cdev_s *priv, int err)
+{
+	i2c_reg_t *reg = priv->base;
+
+	reg->ier2.val &= ~IER_XFER_END;
+	reg->ier1.tx_fifo_trigger = 0;
+
+	while (priv->rbuf && (priv->ridx < priv->rlen) && (reg->hsr.rx_fifo_empty == 0))
+		priv->rbuf[priv->ridx++] = reg->data_register;
+	priv->rbuf = NULL;
+
+	priv->hw_err = err;
+	priv->hw_active = 0;
+	hc_i2c_run_deferred(priv);
+}
+
+/* Returns 0, -EIO (error status) or -ETIMEDOUT */
+static int hc_i2c_hw_wait(struct hc_i2cdev_s *priv, unsigned long timeout_jiffies)
+{
+	unsigned long flags;
+
+	if (!wait_for_completion_timeout(&priv->done, timeout_jiffies)) {
+		flags = arch_local_irq_save();
+		if (priv->hw_active)
+			hc_i2c_hw_end(priv, -ETIMEDOUT);
+		arch_local_irq_restore(flags);
+	}
+
+	return priv->hw_err;
+}
+
+static void hc_i2c_interrupt(uint32_t param)
+{
+	struct hc_i2cdev_s *priv = (struct hc_i2cdev_s *)param;
+	uint8_t *wdata = priv->msg.buffer;
+	i2c_reg_t *reg = priv->base;
+
+	uint8_t status = reg->isr2.val;
+	reg->isr1.val = 0xff;
+	reg->isr2.val = 0xff;
+
+	if (!priv->hw_active)
+		return;
+
+	if (status & (ISR_TDI | ISR_XFER_ERR)) {
+		hc_i2c_hw_end(priv, (status & ISR_XFER_ERR) ? -EIO : 0);
+		complete(&priv->done);
+		return;
+	}
+
+	/* FIFO trigger of a long write: refill */
+	while (priv->widx) {
+		if (reg->hsr2.tx_fifo_full == 1) {
+			break;
+		}
+
+		reg->data_register = wdata[priv->msg.length - priv->widx];
+		priv->widx--;
+	}
+
+	if (priv->widx == 0)
+		reg->ier1.tx_fifo_trigger = 0;
+}
+
+static uint8_t hc_i2c_read_hcr(struct hc_i2cdev_s *priv)
+{
+	uint8_t hcr = HCR_HCE | HCR_DNEE;
+
+	if ((priv->msg.flags & I2C_M_NOSTART) == 0) {
+		if ((priv->msg.flags & I2C_M_NOSTOP) == 0)
+			hcr |= HCR_CP_CUR_READ;
+	} else {
+		if (priv->eddc_flag)
+			hcr |= HCR_EO;
+
+		hcr |= HCR_CP_SEQ_READ;
+	}
+
+	return hcr;
+}
+
+static int __hc_i2c_read_msg(struct hc_i2cdev_s *priv, int rlen, uint8_t *rdata)
+{
+	i2c_reg_t *reg = priv->base;
+	unsigned long flags;
+	int ret;
+
+	flags = arch_local_irq_save();
+	hc_i2c_hw_setup(priv);
 	reg->scb_bc_12_5 = ((rlen >> 5) & 0xff);
 	reg->fcr.val = (CLEAR_FIFO | (rlen & 0x1f));
 	reg->scl_brake_en.en = 0x0;
+	if (priv->msg.flags & I2C_M_NOSTART)
+		hc_i2c_hw_load_offset(priv);
 
+	/* The FIFO is drained into rdata by hc_i2c_hw_end() */
+	priv->rbuf = rdata;
+	priv->rlen = rlen;
 	priv->ridx = 0;
-	if ((priv->msg.flags & I2C_M_NOSTART) == 0) {
-		if ((priv->msg.flags & I2C_M_NOSTOP) == 0)
-			reg->hcr.val |= HCR_CP_CUR_READ;
-	} else {
-		if (priv->eddc_flag)
-			reg->hcr.val |= HCR_EO;
+	hc_i2c_hw_start(priv, hc_i2c_read_hcr(priv));
+	arch_local_irq_restore(flags);
 
-		reg->hcr.val |= HCR_CP_SEQ_READ;
-	}
+	ret = hc_i2c_hw_wait(priv, msecs_to_jiffies(CONFIG_I2C_SCB_MASTER_TIMES_OUT));
 
-	reg->ier2.val |= IER_TDI;
-	reg->hcr.val |= (HCR_HCE | HCR_DNEE);
-	reg->hcr.val |= HCR_ST;
-
-	if (wait_for_completion_timeout(&priv->r_completion, msecs_to_jiffies(CONFIG_I2C_SCB_MASTER_TIMES_OUT))) {
-		while (priv->ridx < rlen) {
-			if (reg->hsr.rx_fifo_empty == 1)
-				break;
-
-			rdata[priv->ridx++] = reg->data_register;
-		}
-	}
-
-	if (priv->ridx < rlen)
+	if ((ret == -ETIMEDOUT) || (priv->ridx < rlen))
 		priv->state = HC_I2C_STAT_RW_ERR;
 	else
 		priv->state = HC_I2C_STAT_RW_SUCCESS;
@@ -347,32 +494,30 @@ static int __hc_i2c_read_msg_full(struct hc_i2cdev_s *priv)
 {
 	unsigned long timeout_jiffies;
 	unsigned long deadline;
+	unsigned long flags;
 	int rlen = priv->msg.length;
 	uint8_t *rdata = priv->msg.buffer;
 	i2c_reg_t *reg = priv->base;
 
-	reg->hcr.val &= MASTER_MODE;
-	reg->hsr.val = 0;
-	reg->ier2.val &= ~(IER_TDI | IER_DNEE | IER_DBIE | IER_ARBLI);
-	reg->isr2.val = (IER_TDI | IER_DNEE | IER_DBIE | IER_ARBLI);
-	reg->sar.val = priv->msg.addr << 1;
+	if (rlen <= HC_I2C_FIFO_DEPTH)
+		return __hc_i2c_read_msg(priv, rlen, rdata);
+
+	/*
+	 * Longer than the FIFO: stream it by polling. The bus stays busy for
+	 * deferred callbacks until the whole read is done.
+	 */
+	flags = arch_local_irq_save();
+	hc_i2c_hw_setup(priv);
 	reg->scb_bc_12_5 = ((rlen >> 5) & 0xff);
 	reg->fcr.val = (CLEAR_FIFO | (rlen & 0x1f));
 	reg->scl_brake_en.en = 0x0;
-
+	priv->rbuf = NULL;
 	priv->ridx = 0;
-	if ((priv->msg.flags & I2C_M_NOSTART) == 0) {
-		if ((priv->msg.flags & I2C_M_NOSTOP) == 0)
-			reg->hcr.val |= HCR_CP_CUR_READ;
-	} else {
-		if (priv->eddc_flag)
-			reg->hcr.val |= HCR_EO;
-
-		reg->hcr.val |= HCR_CP_SEQ_READ;
-	}
-
-	reg->hcr.val |= (HCR_HCE | HCR_DNEE);
+	priv->hw_err = 0;
+	priv->hw_active = 1;
+	reg->hcr.val |= hc_i2c_read_hcr(priv);
 	reg->hcr.val |= HCR_ST;
+	arch_local_irq_restore(flags);
 
 	timeout_jiffies = msecs_to_jiffies(CONFIG_I2C_SCB_MASTER_TIMES_OUT);
 	deadline = jiffies + timeout_jiffies;
@@ -403,6 +548,11 @@ static int __hc_i2c_read_msg_full(struct hc_i2cdev_s *priv)
 	else
 		priv->state = HC_I2C_STAT_RW_ERR;
 
+	flags = arch_local_irq_save();
+	priv->hw_active = 0;
+	hc_i2c_run_deferred(priv);
+	arch_local_irq_restore(flags);
+
 	return priv->state;
 }
 
@@ -414,12 +564,7 @@ static void hc_i2c_write_msg_ext(struct hc_i2cdev_s *priv)
 	uint32_t total_wlen = priv->msg.length;
 	ssize_t tmp_len;
 	ssize_t wlen;
-
-	reg->hcr.val &= MASTER_MODE;
-	reg->hsr.val = 0;
-	reg->ier2.val &= ~(IER_TDI | IER_DNEE | IER_DBIE | IER_ARBLI);
-	reg->isr2.val = (IER_TDI | IER_DNEE | IER_DBIE | IER_ARBLI);
-	reg->sar.val = priv->msg.addr << 1;
+	unsigned long flags;
 
 	assert(priv->msg.reg_length <= HC_I2C_TMPBUFFER_DEPTH);
 
@@ -439,6 +584,8 @@ static void hc_i2c_write_msg_ext(struct hc_i2cdev_s *priv)
 				tmp_len = wlen;
 		}
 
+		flags = arch_local_irq_save();
+		hc_i2c_hw_setup(priv);
 		reg->scb_bc_12_5 = (((tmp_len + priv->msg.reg_length) >> 5) & 0xff);
 		reg->fcr.val = (CLEAR_FIFO | ((tmp_len + priv->msg.reg_length) & 0x1f));
 
@@ -450,11 +597,10 @@ static void hc_i2c_write_msg_ext(struct hc_i2cdev_s *priv)
 			reg->data_register = priv->msg.buffer[priv->msg.reg_length + w_offset + i];
 		}
 
-		reg->ier2.val |= IER_TDI;
-		reg->hcr.val |= (HCR_HCE | HCR_DNEE | HCR_CP_WRITE);
-		reg->hcr.val |= HCR_ST;
+		hc_i2c_hw_start(priv, HCR_HCE | HCR_DNEE | HCR_CP_WRITE);
+		arch_local_irq_restore(flags);
 
-		if (!wait_for_completion_timeout(&priv->w_completion, msecs_to_jiffies(CONFIG_I2C_SCB_MASTER_TIMES_OUT))) {
+		if (hc_i2c_hw_wait(priv, msecs_to_jiffies(CONFIG_I2C_SCB_MASTER_TIMES_OUT))) {
 			priv->state = HC_I2C_STAT_RW_ERR;
 			return;
 		}
@@ -485,82 +631,83 @@ static void hc_i2c_write_msg_ext(struct hc_i2cdev_s *priv)
 	return;
 }
 
-static void hc_i2c_write_msg(struct hc_i2cdev_s *priv)
+static int hc_i2c_write_once(struct hc_i2cdev_s *priv)
 {
-	int j;
 	i2c_reg_t *reg = priv->base;
 	int wlen = priv->msg.length;
 	uint8_t *wdata = priv->msg.buffer;
-	unsigned long tmout = 0;
-	int status = 0;
-	int tmp_wlen = priv->msg.length;
+	unsigned long flags;
+	unsigned long tmout;
 
+	/* Delay before ST kept from the original sequence */
+	if (priv->msg.length <= 32)
+		usleep(1000);
+
+	flags = arch_local_irq_save();
+	hc_i2c_hw_setup(priv);
+	reg->isr2.val = 0xFF;	/* the original hc17 write clears every status bit */
+	reg->scb_bc_12_5 = ((wlen >> 5) & 0xff);
+	reg->fcr.val = (CLEAR_FIFO | (wlen & 0x1f));
+	reg->ssar.val = wdata[0];
+
+	if (wlen <= 32) {
+		/* As the original: load it all without checking FIFO full */
+		while (wlen) {
+			reg->data_register = wdata[priv->msg.length - wlen];
+			wlen--;
+		}
+	} else {
+		while (wlen && (reg->hsr2.tx_fifo_full == 0)) {
+			reg->data_register = wdata[priv->msg.length - wlen];
+			wlen--;
+		}
+	}
+
+	/* The rest of a long write is fed by the FIFO trigger interrupt */
+	priv->widx = wlen;
+	if (wlen) {
+		reg->tx_fifo_trigger_level = 8;
+		reg->isr1.val = 0xff;
+		reg->ier1.tx_fifo_trigger = 1;
+	}
+
+	hc_i2c_hw_start(priv, HCR_HCE | HCR_DNEE | HCR_CP_WRITE);
+	arch_local_irq_restore(flags);
+
+	tmout = msecs_to_jiffies(CONFIG_I2C_SCB_MASTER_TIMES_OUT) +
+		msecs_to_jiffies((unsigned long)priv->msg.length * 9 * 1000 / priv->baudrate);
+
+	return hc_i2c_hw_wait(priv, tmout);
+}
+
+static void hc_i2c_write_msg(struct hc_i2cdev_s *priv)
+{
+	int j;
+	int wlen = priv->msg.length;
+	uint8_t *wdata = priv->msg.buffer;
+
+	/* Segment and offset of a write-then-read are programmed at read start */
 	if ((priv->eddc_flag == 0x01) && ((priv->msg.flags & I2C_M_NOSTART) == 0)) {
-		reg->eddc_addr = priv->msg.addr;
-		reg->seg_pointer = wdata[0];
+		priv->sh_eddc_addr = priv->msg.addr;
+		priv->sh_seg_pointer = wdata[0];
 		return ;
 	}
 
 	if (priv->msg.flags & I2C_M_NOSTOP) {
-		reg->ssar.val = wdata[0];
-		reg->scb_ssar_en.val = ((wlen-1) & 0x3);
+		priv->sh_ssar = wdata[0];
+		priv->sh_ssar_en = ((wlen-1) & 0x3);
 		for (j = 0; j < ((wlen - 1) & 0x3); j++)
-			reg->dev_offset_byte2[j] = wdata[j+1];
+			priv->sh_offset[j] = wdata[j+1];
 		return ;
 	}
 
-	for (j = 10; j > 0; j--) {
-		wlen = priv->msg.length;
-		reg->hcr.val &= MASTER_MODE;
-		reg->hsr.val = 0;
-		reg->ier2.val &= ~(IER_TDI | IER_DNEE | IER_DBIE | IER_ARBLI);
-		reg->isr2.val = 0xFF;
-		reg->sar.val = priv->msg.addr << 1;
-		reg->scb_bc_12_5 = ((wlen >> 5) & 0xff);
-		reg->fcr.val = (CLEAR_FIFO | (wlen & 0x1f));
-		reg->ssar.val = wdata[0];
-
-		if (wlen <= 32) {
-			while (wlen) {
-				reg->data_register = wdata[tmp_wlen - wlen];
-				wlen--;
-				if (wlen == 0) {
-					usleep(1000);
-					reg->hcr.val = (HCR_HCE | HCR_DNEE | HCR_CP_WRITE | HCR_ST);
-				}
-			}
-		} else {
-			while (reg->hsr2.tx_fifo_full == 0) {
-				reg->data_register = wdata[tmp_wlen - wlen];
-				wlen--;
-			}
-
-			priv->widx = wlen;
-			reg->tx_fifo_trigger_level = 8;
-			reg->isr1.val = 0xff;
-			reg->ier1.tx_fifo_trigger = 1;
-
-			reg->hcr.val = (HCR_HCE | HCR_DNEE | HCR_CP_WRITE | HCR_ST);
-
-			tmout = (unsigned long)priv->msg.length * 8 * 1000 / priv->baudrate;
-			tmout += msecs_to_jiffies(5);
-			wait_for_completion_timeout(&priv->completion, tmout);
-			reg->ier1.tx_fifo_trigger = 0;
-		}
-
-		if (hc_i2c_wait_dev_ready(priv, 100) == 0) {
+	for (j = I2C_RETRY; j > 0; j--) {
+		if (hc_i2c_write_once(priv) == 0)
 			break;
-		} else
-			status = 0;
 		usleep(1000);
 	}
 
 	if (j == 0) {
-		priv->state = HC_I2C_STAT_RW_ERR;
-		return;
-	}
-
-	if (hc_i2c_wait_trans_done(priv, 1000) != 0) {
 		priv->state = HC_I2C_STAT_RW_ERR;
 		return;
 	}
@@ -575,7 +722,7 @@ static void hc_i2c_read_msg(struct hc_i2cdev_s *priv)
 	uint8_t rlen = 0;
 	uint32_t _rlen = priv->msg.length;
 	uint8_t *rdata = priv->msg.buffer;
-	i2c_reg_t *reg = priv->base;
+	int sel;
 
 	/* Pure read can stream the whole payload; only combined write-then-read
 	 * keeps the FIFO-sized sequential-read chunking.
@@ -599,24 +746,23 @@ static void hc_i2c_read_msg(struct hc_i2cdev_s *priv)
 		_rlen -= rlen;
 		rdata += rlen;
 
-		if (reg->scb_ssar_en.offset_byte_select == 0) {
-			reg->ssar.val += rlen;
-			if (reg->ssar.val + rlen >= 0x100)
+		/* Advance the saved offset for the next chunk */
+		sel = priv->sh_ssar_en & 0x3;
+		if (sel == 0) {
+			priv->sh_ssar += rlen;
+			if (priv->sh_ssar + rlen >= 0x100)
 				i2cinfo("read access address exceeds the range\n");
 		} else {
-			if (((reg->dev_offset_byte2[reg->scb_ssar_en.offset_byte_select - 1]) + rlen) >= 0x100) {
-				if (reg->scb_ssar_en.offset_byte_select == 1) {
-					reg->ssar.val++;
-					reg->dev_offset_byte2[0] = (reg->dev_offset_byte2[0] + rlen) % 0x100;
+			if ((priv->sh_offset[sel - 1] + rlen) >= 0x100) {
+				if (sel == 1) {
+					priv->sh_ssar++;
+					priv->sh_offset[0] = (priv->sh_offset[0] + rlen) % 0x100;
 				} else {
-					reg->dev_offset_byte2[reg->scb_ssar_en.offset_byte_select - 2]++;
-					reg->dev_offset_byte2[reg->scb_ssar_en.offset_byte_select - 1] =
-						(reg->dev_offset_byte2[reg->scb_ssar_en.offset_byte_select - 1] +
-						 rlen) %
-						0x100;
+					priv->sh_offset[sel - 2]++;
+					priv->sh_offset[sel - 1] = (priv->sh_offset[sel - 1] + rlen) % 0x100;
 				}
 			} else
-				reg->dev_offset_byte2[reg->scb_ssar_en.offset_byte_select - 1] += rlen;
+				priv->sh_offset[sel - 1] += rlen;
 		}
 	}
 }
@@ -688,15 +834,20 @@ static int hc_i2c_check_noirq_error(struct hc_i2cdev_s *priv)
 	return HC_I2C_STAT_RW_ERR;
 }
 
-static int hc_i2c_read_msg_noirq(struct hc_i2cdev_s *priv)
+/*
+ * The noirq helpers run with irqs off and never touch priv->msg, priv->ridx,
+ * priv->state or priv->eddc_flag: they may run between two transfers of a
+ * task that owns those fields.
+ */
+static int hc_i2c_read_msg_noirq(struct hc_i2cdev_s *priv, struct i2c_msg_s *msg, int eddc)
 {
 	i2c_reg_t *reg = priv->base;
-	uint8_t *rdata = priv->msg.buffer;
+	uint8_t *rdata = msg->buffer;
 	struct timeval tv;
 	struct timeval start;
+	int ridx = 0;
 	int ret = 0;
 
-	taskENTER_CRITICAL();
 	reg->hcr.val &= MASTER_MODE;
 	reg->ier1.val = 0;
 	reg->ier2.val = 0;
@@ -705,16 +856,15 @@ static int hc_i2c_read_msg_noirq(struct hc_i2cdev_s *priv)
 	reg->isr2.val = 0xFF;
 	reg->isr3.val = 0xFF;
 	reg->scl_brake_en.en = 0x1;
-	reg->sar.val = priv->msg.addr << 1;
-	reg->scb_bc_12_5 = ((priv->msg.length >> 5) & 0xff);
-	reg->fcr.val = (CLEAR_FIFO | (priv->msg.length & 0x1f));
+	reg->sar.val = msg->addr << 1;
+	reg->scb_bc_12_5 = ((msg->length >> 5) & 0xff);
+	reg->fcr.val = (CLEAR_FIFO | (msg->length & 0x1f));
 
-	priv->ridx = 0;
-	if ((priv->msg.flags & I2C_M_NOSTART) == 0) {
-		if ((priv->msg.flags & I2C_M_NOSTOP) == 0)
+	if ((msg->flags & I2C_M_NOSTART) == 0) {
+		if ((msg->flags & I2C_M_NOSTOP) == 0)
 			reg->hcr.val |= HCR_CP_CUR_READ;
 	} else {
-		if (priv->eddc_flag)
+		if (eddc)
 			reg->hcr.val |= HCR_EO;
 
 		reg->hcr.val |= HCR_CP_SEQ_READ;
@@ -724,7 +874,7 @@ static int hc_i2c_read_msg_noirq(struct hc_i2cdev_s *priv)
 	reg->hcr.val |= HCR_ST;
 
 	gettimeofday(&start, NULL);
-	while (priv->ridx < priv->msg.length) {
+	while (ridx < msg->length) {
 		ret = hc_i2c_check_noirq_error(priv);
 		if (ret < 0)
 			break;
@@ -738,7 +888,7 @@ static int hc_i2c_read_msg_noirq(struct hc_i2cdev_s *priv)
 			continue;
 		}
 
-		rdata[priv->ridx++] = reg->data_register;
+		rdata[ridx++] = reg->data_register;
 	}
 
 	gettimeofday(&start, NULL);
@@ -754,45 +904,39 @@ static int hc_i2c_read_msg_noirq(struct hc_i2cdev_s *priv)
 		}
 	}
 
-	if ((ret < 0) || !reg->isr2.trans_done || (priv->ridx < priv->msg.length))
-		priv->state = HC_I2C_STAT_RW_ERR;
-	else
-		priv->state = HC_I2C_STAT_RW_SUCCESS;
+	if ((ret < 0) || !reg->isr2.trans_done || (ridx < msg->length))
+		return HC_I2C_STAT_RW_ERR;
 
-	taskEXIT_CRITICAL();
-	return priv->state;
+	return HC_I2C_STAT_RW_SUCCESS;
 }
 
-static void hc_i2c_write_msg_noirq(struct hc_i2cdev_s *priv)
+static int hc_i2c_write_msg_noirq(struct hc_i2cdev_s *priv, struct i2c_msg_s *msg, int eddc)
 {
 	uint32_t j;
 	i2c_reg_t *reg = priv->base;
-	int wlen = priv->msg.length;
-	uint8_t *wdata = priv->msg.buffer;
-	int tmp_wlen = priv->msg.length;
+	int wlen = msg->length;
+	uint8_t *wdata = msg->buffer;
+	int tmp_wlen = msg->length;
 
 	struct timeval tv;
 	struct timeval start;
 	int ret = 0;
 
-	taskENTER_CRITICAL();
-	if ((priv->eddc_flag == 0x01) && ((priv->msg.flags & I2C_M_NOSTART) == 0)) {
-		reg->eddc_addr = priv->msg.addr;
+	if ((eddc == 0x01) && ((msg->flags & I2C_M_NOSTART) == 0)) {
+		reg->eddc_addr = msg->addr;
 		reg->seg_pointer = wdata[0];
-		taskEXIT_CRITICAL();
-		return;
+		return HC_I2C_STAT_RW;
 	}
 
-	if (priv->msg.flags & I2C_M_NOSTOP) {
+	if (msg->flags & I2C_M_NOSTOP) {
 		reg->ssar.val = wdata[0];
 		reg->scb_ssar_en.val = ((wlen-1) & 0x3);
 		for (j = 0; j < ((wlen - 1) & 0x3); j++)
 			reg->dev_offset_byte2[j] = wdata[j+1];
-		taskEXIT_CRITICAL();
-		return;
+		return HC_I2C_STAT_RW;
 	}
 
-	wlen = priv->msg.length;
+	wlen = msg->length;
 	reg->hsr.val = 0;
 	reg->ier1.val = 0;
 	reg->ier2.val = 0;
@@ -800,7 +944,7 @@ static void hc_i2c_write_msg_noirq(struct hc_i2cdev_s *priv)
 	reg->isr1.val = 0xFF;
 	reg->isr2.val = 0xFF;
 	reg->isr3.val = 0xFF;
-	reg->sar.val = priv->msg.addr << 1;
+	reg->sar.val = msg->addr << 1;
 	reg->scb_bc_12_5 = ((wlen >> 5) & 0xff);
 	reg->fcr.val = (CLEAR_FIFO | (wlen & 0x1f));
 	reg->hcr.val = (HCR_HCE | HCR_DNEE | HCR_CP_WRITE);
@@ -833,50 +977,47 @@ static void hc_i2c_write_msg_noirq(struct hc_i2cdev_s *priv)
 	}
 
 	if ((ret < 0) || !reg->isr2.trans_done || (wlen != 0))
-		priv->state = HC_I2C_STAT_RW_ERR;
-	else
-		priv->state = HC_I2C_STAT_RW_SUCCESS;
+		return HC_I2C_STAT_RW_ERR;
 
-	taskEXIT_CRITICAL();
-
-	return;
+	return HC_I2C_STAT_RW_SUCCESS;
 }
 
-static int hc_i2c_xfer_msg_noirq(struct hc_i2cdev_s *priv, struct i2c_msg_s *msgs)
+static int hc_i2c_xfer_msg_noirq(struct hc_i2cdev_s *priv, struct i2c_msg_s *msgs, int eddc)
 {
-	int ret;
+	if (msgs->flags & I2C_M_READ)
+		return hc_i2c_read_msg_noirq(priv, msgs, eddc);
 
-	priv->msg.frequency = msgs->frequency;
-	priv->msg.addr = msgs->addr;
-	priv->msg.flags = msgs->flags;
-	priv->msg.buffer = msgs->buffer;
-	priv->msg.length = msgs->length;
-	priv->msg.reg_length = 0;
-
-	priv->state = HC_I2C_STAT_RW;
-
-	if (priv->msg.flags & I2C_M_READ)
-		hc_i2c_read_msg_noirq(priv);
-	else
-		hc_i2c_write_msg_noirq(priv);
-
-	ret = priv->state;
-
-	return ret;
-
+	return hc_i2c_write_msg_noirq(priv, msgs, eddc);
 }
 
-static int __hc_i2c_transfer_noirq(struct i2c_master_s *dev, struct i2c_msg_s *msgs, int count)
+/*
+ * bps == 0 keeps the bus speed from the dts. Any other value is used for this
+ * transfer only; the bus speed is restored before irqs are enabled again, so
+ * the other devices on the bus never see it.
+ */
+static int hc_i2c_noirq_xfer(struct hc_i2cdev_s *priv, struct i2c_msg_s *msgs, int count,
+			     uint32_t bps)
 {
 	int i, ret;
-	struct hc_i2cdev_s *priv = (struct hc_i2cdev_s *) dev;
+	i2c_reg_t *reg = priv->base;
+	int eddc = (count == 3) ? 0x01 : 0x00;
+	int speed = (bps && bps != priv->baudrate);
+	unsigned long flags;
 
-	if (count == 3)
-		priv->eddc_flag = 0x01;
-	else
-		priv->eddc_flag = 0x00;
+	flags = arch_local_irq_save();
 
-	taskENTER_CRITICAL();
+	/* Another transfer is on the wire: leave the controller alone */
+	if (priv->hw_active) {
+		arch_local_irq_restore(flags);
+		return -EBUSY;
+	}
+
+	if (speed) {
+		/* The last transfer may still be sending its STOP */
+		hc_i2c_wait_host_idle_atomic(reg);
+		hc_i2c_set_speed(reg, bps);
+	}
+
 	for (i = 0; i < count; i++, msgs++) {
 		if (i == 0)
 			msgs->flags &= ~I2C_M_NOSTART;
@@ -888,7 +1029,7 @@ static int __hc_i2c_transfer_noirq(struct i2c_master_s *dev, struct i2c_msg_s *m
 		else
 			msgs->flags |= I2C_M_NOSTOP;
 
-		ret = hc_i2c_xfer_msg_noirq(priv, msgs);
+		ret = hc_i2c_xfer_msg_noirq(priv, msgs, eddc);
 		if (ret < 0) {
 			goto out;
 		}
@@ -897,9 +1038,22 @@ static int __hc_i2c_transfer_noirq(struct i2c_master_s *dev, struct i2c_msg_s *m
 	ret = count;
 
 out:
-	taskEXIT_CRITICAL();
+	if (speed) {
+		hc_i2c_wait_host_idle_atomic(reg);
+		hc_i2c_set_speed(reg, priv->baudrate);
+	}
+
+	/* Leave no status behind for the next interrupt-driven transfer */
+	reg->isr1.val = 0xff;
+	reg->isr2.val = 0xff;
+	arch_local_irq_restore(flags);
 
 	return ret;
+}
+
+static int __hc_i2c_transfer_noirq(struct i2c_master_s *dev, struct i2c_msg_s *msgs, int count)
+{
+	return hc_i2c_noirq_xfer((struct hc_i2cdev_s *)dev, msgs, count, 0);
 }
 
 static int __hc_i2c_transfer(struct i2c_master_s *dev, struct i2c_msg_s *msgs, struct i2c_msg_ext_s *msgs_ext,
@@ -908,12 +1062,13 @@ static int __hc_i2c_transfer(struct i2c_master_s *dev, struct i2c_msg_s *msgs, s
 	int i, ret;
 	struct hc_i2cdev_s *priv = (struct hc_i2cdev_s *) dev;
 
+	xSemaphoreTake(priv->lock, portMAX_DELAY);
+
 	if (count == 3)
 		priv->eddc_flag = 0x01;
 	else
 		priv->eddc_flag = 0x00;
 
-	xSemaphoreTake(priv->lock, portMAX_DELAY);
 	if (msgs) {
 		for (i = 0; i < count; i++, msgs++) {
 			if (i == 0)
@@ -956,15 +1111,103 @@ static int __hc_i2c_transfer(struct i2c_master_s *dev, struct i2c_msg_s *msgs, s
 
 	xSemaphoreGive(priv->lock);
 
-	return count;	
+	return count;
+}
+
+/* Master-mode controller 'id', or NULL */
+static struct hc_i2cdev_s *hc_i2c_master_get(int id)
+{
+	struct hc_i2cdev_s *priv;
+
+	if (id < 0 || id >= (int)(sizeof(g_i2c) / sizeof(g_i2c[0])) || !g_i2c[id])
+		return NULL;
+
+	priv = (struct hc_i2cdev_s *)g_i2c[id];
+	if (!priv->lock)
+		return NULL;
+
+	return priv;
 }
 
 int hc_i2c_transfer_noirq(int id, struct i2c_msg_s *msgs, int count)
 {
-	if (g_i2c[id])
-		return __hc_i2c_transfer_noirq(g_i2c[id], msgs, count);
+	return hc_i2c_transfer_noirq_speed(id, msgs, count, 0);
+}
+
+int hc_i2c_transfer_noirq_speed(int id, struct i2c_msg_s *msgs, int count, uint32_t bps)
+{
+	struct hc_i2cdev_s *priv = hc_i2c_master_get(id);
+
+	if (priv)
+		return hc_i2c_noirq_xfer(priv, msgs, count, bps);
 
 	return -1;
+}
+
+void hc_i2c_deferred_init(struct hc_i2c_deferred *d,
+			  void (*fn)(void *arg), void *arg)
+{
+	d->fn = fn;
+	d->arg = arg;
+	d->next = NULL;
+	d->pending = 0;
+}
+
+int hc_i2c_run_or_defer(int id, struct hc_i2c_deferred *d)
+{
+	struct hc_i2cdev_s *priv = hc_i2c_master_get(id);
+	unsigned long flags;
+	int ret = 1;
+
+	if (!priv || !d || !d->fn)
+		return -EINVAL;
+
+	flags = arch_local_irq_save();
+	if (d->pending) {
+		/* Already queued: that run covers this request */
+	} else if (priv->hw_active) {
+		d->pending = 1;
+		d->next = NULL;
+		if (priv->defer_tail)
+			priv->defer_tail->next = d;
+		else
+			priv->defer_head = d;
+		priv->defer_tail = d;
+	} else {
+		d->fn(d->arg);
+		ret = 0;
+	}
+	arch_local_irq_restore(flags);
+
+	return ret;
+}
+
+void hc_i2c_deferred_cancel(int id, struct hc_i2c_deferred *d)
+{
+	struct hc_i2cdev_s *priv = hc_i2c_master_get(id);
+	struct hc_i2c_deferred *prev = NULL;
+	struct hc_i2c_deferred *cur;
+	unsigned long flags;
+
+	if (!priv || !d)
+		return;
+
+	flags = arch_local_irq_save();
+	for (cur = priv->defer_head; cur; prev = cur, cur = cur->next) {
+		if (cur != d)
+			continue;
+
+		if (prev)
+			prev->next = d->next;
+		else
+			priv->defer_head = d->next;
+		if (priv->defer_tail == d)
+			priv->defer_tail = prev;
+		d->next = NULL;
+		d->pending = 0;
+		break;
+	}
+	arch_local_irq_restore(flags);
 }
 
 static int hc_i2c_transfer(struct i2c_master_s *dev, struct i2c_msg_s *msgs, int count)
@@ -984,27 +1227,13 @@ static const struct i2c_ops_s hc_i2c_ops = {
 	.timeout = hc_i2c_timeout,
 };
 
-static void hc_i2c_master_init(struct hc_i2cdev_s *priv)
+/* SCL timing for 'bps'; the controller must be idle */
+static void hc_i2c_set_speed(i2c_reg_t *reg, uint32_t bps)
 {
-	int irq = i2c_irq_nb[priv->port];
-	uint32_t bps = priv->baudrate;
-	i2c_reg_t *reg = priv->base;	
-
-	if (irq < 0)
-		return;
-
-	if (bps <= 0) {
-		priv->state = HC_I2C_STAT_INIT_FAIL;
-		return;
-	}
-
 	if (bps < 3600)
 		bps = 3600;
 	if (bps > 1000000)
 		bps = 1000000;
-
-	//reg->ier.val    &= IER_FE | IER_FF | IER_SP | IER_SS;
-	//reg->ier1.val   = 0;
 
 	if (bps < LOW_SPEED) {
 		reg->dev_control.fin_set = 0x1;
@@ -1019,6 +1248,26 @@ static void hc_i2c_master_init(struct hc_i2cdev_s *priv)
 	reg->psdr = reg->lpcc / 2;
 	reg->rsur = reg->lpcc / 2;
 	reg->shdr = reg->lpcc / 2;
+}
+
+static void hc_i2c_master_init(struct hc_i2cdev_s *priv)
+{
+	int irq = i2c_irq_nb[priv->port];
+	uint32_t bps = priv->baudrate;
+	i2c_reg_t *reg = priv->base;
+
+	if (irq < 0)
+		return;
+
+	if (bps <= 0) {
+		priv->state = HC_I2C_STAT_INIT_FAIL;
+		return;
+	}
+
+	//reg->ier.val    &= IER_FE | IER_FF | IER_SP | IER_SS;
+	//reg->ier1.val   = 0;
+
+	hc_i2c_set_speed(reg, bps);
 
 	reg->dev_control.data_hold_sel = 0x3;
 	reg->fcr.val = CLEAR_FIFO;
@@ -1069,9 +1318,7 @@ static struct i2c_master_s *i2cbus_initialize(const char *node, int port)
 	priv->port = port;
 	priv->base = (i2c_reg_t *)ctrlreg[port];
 
-	init_completion(&priv->r_completion);
-	init_completion(&priv->w_completion);
-	init_completion(&priv->completion);
+	init_completion(&priv->done);
 
 	hc_clk_enable(i2c_gate_array[port]);
 	

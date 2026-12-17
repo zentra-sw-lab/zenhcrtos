@@ -819,7 +819,8 @@ static void _hccast_air_wifi_func_set(void)
 {
 #ifdef __HCRTOS__
 #if defined(WIFI_AIC8800D_SUPPORT) || defined(WIFI_SWT6621S_SUPPORT)
-	if (HCCAST_NET_WIFI_8800D == hccast_wifi_mgr_get_wifi_model())
+	if (HCCAST_NET_WIFI_8800D == hccast_wifi_mgr_get_wifi_model()
+		|| HCCAST_NET_WIFI_8800DC == hccast_wifi_mgr_get_wifi_model())
 	{
 		airp2p_wifi_func wifi_func;
 		memset(&wifi_func, 0, sizeof(airp2p_wifi_func));
@@ -1223,7 +1224,8 @@ int hccast_air_p2p_start(char *if_name, int ch)
     if (if_name)
         strncpy(g_aircast_inst->p2p_ifname, if_name, sizeof(g_aircast_inst->p2p_ifname) - 1);
     airp2p_start(if_name, ch);
-    if (hccast_wifi_mgr_get_wifi_model() == HCCAST_NET_WIFI_8800D && if_name)
+    if ((hccast_wifi_mgr_get_wifi_model() == HCCAST_NET_WIFI_8800D
+         || hccast_wifi_mgr_get_wifi_model() == HCCAST_NET_WIFI_8800DC) && if_name)
         hccast_net_mac_filter_set_wide(if_name);
     g_aircast_inst->p2p_started = 1;
     pthread_mutex_unlock(&g_aircast_inst->srv_mutex);
@@ -1244,7 +1246,8 @@ int hccast_air_p2p_stop(void)
 
     airp2p_stop();
     hccast_air_api_ioctl(AIRCAST_SET_AIRP2P_EN, (void *)0, NULL);
-    if (hccast_wifi_mgr_get_wifi_model() == HCCAST_NET_WIFI_8800D && g_aircast_inst->p2p_ifname[0])
+    if ((hccast_wifi_mgr_get_wifi_model() == HCCAST_NET_WIFI_8800D
+         || hccast_wifi_mgr_get_wifi_model() == HCCAST_NET_WIFI_8800DC) && g_aircast_inst->p2p_ifname[0])
         hccast_net_mac_filter_cast_leave(g_aircast_inst->p2p_ifname);
     g_aircast_inst->p2p_started = 0;
     g_aircast_inst->p2p_ifname[0] = '\0';

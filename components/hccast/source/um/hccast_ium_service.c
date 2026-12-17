@@ -415,3 +415,13 @@ int hccast_ium_slave_stop_ex()
 
     return 0;
 }
+
+int hccast_ium_trust_mode_set(int enable)
+{
+    if (!ium_api_ioctl)
+    {
+        return -1;
+    }
+
+    ium_api_ioctl(IUM_CMD_TRUST_MODE_EN, (void*)enable, NULL);
+}

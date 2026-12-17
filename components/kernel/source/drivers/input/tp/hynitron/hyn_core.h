@@ -264,6 +264,11 @@ struct hyn_ts_data {
     struct ts_frame rp_buf;
 
     struct work_struct  work_report;
+#ifdef CONFIG_HC_HYNITRON_GETDATA_IN_INTERRUPT
+    int i2c_id;
+    u8 irq_read_active;	/* set while hyn_irq_read() owns the bus */
+    struct hc_i2c_deferred irq_read;
+#endif
     struct work_struct  work_resume;
     struct delayed_work esdcheck_work;
 

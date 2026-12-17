@@ -163,6 +163,14 @@ menuconfig CONFIG_WIFI_DEBUG
 		config CONFIG_WIFI_AIC_TESTMODE
 			int "aic wifi testmode value"
 			default 0
+
+		config CONFIG_WIFI_AIC_ADAP_TEST
+			int "aic wifi adap_test (adaptivity test mode)"
+			default 0
+			help
+			  Non-zero enables AIC WiFi adaptivity test mode (adap_test).
+			  Driver will load adaptivity patches for lab/certification test.
+
 		config CONFIG_WIFI_RATE_SET
 			int "set wifi rate(0~127)"
 			default 127

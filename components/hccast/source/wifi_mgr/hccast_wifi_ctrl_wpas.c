@@ -1484,27 +1484,27 @@ int wifi_ctrl_wpas_get_list_net(char *ifname, hccast_wifi_list_net_result_t *res
     char line[1024] = {0};
     int i = 0, j = 0;
 
-    for (i = 1; !get_line_from_buf(i, line, reply); i++, j++)
+    for (i = 1; j < APLIST_NUM && !get_line_from_buf(i, line, reply); i++)
     {
         memset(ssid, 0, sizeof(ssid));
 
         // network id / ssid / bssid / flags  <----- i = 0;
-        sscanf(line, "%s\t%[^\t]\t%s\t%s", res->netinfo[j].net_id, ssid, res->netinfo[j].bssid, res->netinfo[j].flags);
-        if (strlen(ssid) == 0)
+        res->netinfo[j].flags[0] = '\0';
+        if (sscanf(line, "%63s\t%255[^\t]\t%63s\t%63s", res->netinfo[j].net_id, ssid,
+                   res->netinfo[j].bssid, res->netinfo[j].flags) < 3)
         {
-            hccast_log(LL_ERROR, "list ssid is null!\n");
-            --j;
             continue;
         }
 
         wifi_ctrl_chinese_conversion(ssid);
 
-        memcpy(res->netinfo[j].ssid, ssid, sizeof(res->netinfo[j].ssid));
+        snprintf(res->netinfo[j].ssid, sizeof(res->netinfo[j].ssid), "%.63s", ssid);
 
         hccast_log(LL_INFO, "net_id: %s ssid: %s\n", res->netinfo[j].net_id, res->netinfo[j].ssid);
+        j++;
     }
 
-    res->net_num = i - 1;
+    res->net_num = j;
 
     return ret;
 }
@@ -2511,24 +2511,28 @@ int wifi_ctrl_wpas_p2p_send_cmd(char *cmd)
     return ret;
 }
 
-int wifi_ctrl_wpas_p2p_add_group(int group_id)
+static int wifi_ctrl_wpas_p2p_expect_ok(const char *cmd)
 {
-    char cmd[128] = {0};
     char reply[1024] = {0};
     char p2p_ifname[32] = {0};
-    int ret = HCCAST_WIFI_ERR_NO_ERROR;
     unsigned int len = sizeof(reply) - 1;
 
     wifi_ctrl_get_p2p_ifname(p2p_ifname, sizeof(p2p_ifname));
-    snprintf(cmd, sizeof(cmd), "P2P_GROUP_ADD persistent=%d", group_id);
-
-    ret = wifi_ctrl_run_cmd(p2p_ifname, HCCAST_WIFI_MODE_STA, cmd, reply, &len);
-    if (ret < 0 || len == 0)
+    int ret = wifi_ctrl_run_cmd(p2p_ifname, HCCAST_WIFI_MODE_STA, (char *)cmd, reply, &len);
+    if (ret < 0 || len < 2 || strncmp(reply, "OK", 2) != 0 ||
+        (len > 2 && reply[2] != '\n' && reply[2] != '\r' && reply[2] != '\0'))
     {
-        hccast_log(LL_ERROR, "%s run error!\n", cmd);
+        hccast_log(LL_WARNING, "%s rejected (rc=%d, reply=%.24s)\n", cmd, ret, reply);
+        return ret < 0 ? ret : HCCAST_WIFI_ERR_CMD_RUN_FAILED;
     }
+    return HCCAST_WIFI_ERR_NO_ERROR;
+}
 
-    return ret;
+int wifi_ctrl_wpas_p2p_add_group(int group_id)
+{
+    char cmd[64];
+    snprintf(cmd, sizeof(cmd), "P2P_GROUP_ADD persistent=%d", group_id);
+    return wifi_ctrl_wpas_p2p_expect_ok(cmd);
 }
 
 int wifi_ctrl_wpas_p2p_remove_group(void)
@@ -3016,25 +3020,22 @@ static void *wifi_p2p_thread(void *args)
     optopt = 0;
     char port1[16] = {0};
     char port2[16] = {0};
-    char port3[16] = {0};
-    char port4[16] = {0};
-    int i =0;
-    int *ret = (int *) args;
+    char p2p_ifname[32] = {0};
+    int i = 0;
+    bool p2p_only = args != NULL;
 
     sprintf(port1, "%d", WPA_CTRL_P2P_IFACE_PORT);
     sprintf(port2, "%d", WPA_NETLINK_P2P_IFACE_PORT_OUT);
-    sprintf(port3, "%d", WPA_CTRL_IFACE_PORT);
-    sprintf(port4, "%d", WPA_NETLINK_HOSTAPD_IFACE_PORT_OUT);
+    wifi_ctrl_get_p2p_ifname(p2p_ifname, sizeof(p2p_ifname));
 
-    //start hostapd and p2p2 wpa.
-    //wpa_supplicant -H -i p2p0  -x 9890 -X 9883  -Dwext -c /etc/wpa_supplicant.conf -C /var/run/wpa_supplicant
+    /* The RTOS supplicant's -H option launches hostapd on the AP interface. */
     char *argv[40];
     argv[i++] = "wpa_supplicant";
-    if (HCCAST_NET_WIFI_SWT6621S != hccast_wifi_mgr_get_wifi_model()) {
+    if (!p2p_only && HCCAST_NET_WIFI_SWT6621S != hccast_wifi_mgr_get_wifi_model()) {
         argv[i++] = "-H";
     }
     argv[i++] = "-i";
-    argv[i++] = "p2p0";
+    argv[i++] = p2p_only ? p2p_ifname : "p2p0";
     argv[i++] = "-x";
     argv[i++] = port1;
     argv[i++] = "-X";
@@ -3055,29 +3056,26 @@ static void *wifi_p2p_thread(void *args)
     printf("[%s][%d]\n",__FUNCTION__,__LINE__);
     wpa_supplicant_main(i-1, argv);
 
-    if (ret != NULL)
-    {
-        *ret = -1;
-    }
+    __atomic_store_n(&g_p2p_thread_ret, -1, __ATOMIC_RELEASE);
 
     hccast_log(LL_NOTICE, "^^^^^^^^^^^^^^%s %d exit^^^^^^^^^^^^\n", __func__, __LINE__);
     return NULL;
 }
 
-int wifi_ctrl_wpas_p2p_thread_start(void)
+static int wifi_ctrl_wpas_start_p2p(bool p2p_only)
 {
     pthread_attr_t attr;
     int stack_size = 64 * 1024;
     int ret = HCCAST_WIFI_ERR_NO_ERROR;
 
-    if (g_p2p_tid > 0)
+    if (g_p2p_tid > 0 || (p2p_only && eloop_is_run() == 1))
     {
         hccast_log(LL_WARNING, "wifi_p2p_thread has been started\n");
         return HCCAST_WIFI_ERR_INITTED;
     }
 
     ret = pthread_attr_init(&attr);
-    if (ret < 0)
+    if (ret != 0)
     {
         hccast_log(LL_ERROR, "%s pthread_attr_init error.\n", __func__);
         return ret;
@@ -3087,11 +3085,13 @@ int wifi_ctrl_wpas_p2p_thread_start(void)
     if (ret != 0)
     {
         hccast_log(LL_ERROR, "%s pthread_attr_setstacksize error.\n", __func__);
+        pthread_attr_destroy(&attr);
         return ret;
     }
 
-    g_p2p_thread_ret = 0;
-    ret = pthread_create(&g_p2p_tid, &attr, wifi_p2p_thread, &g_p2p_thread_ret);
+    __atomic_store_n(&g_p2p_thread_ret, 0, __ATOMIC_RELEASE);
+    ret = pthread_create(&g_p2p_tid, &attr, wifi_p2p_thread, p2p_only ? &g_p2p_thread_ret : NULL);
+    pthread_attr_destroy(&attr);
     if (ret != 0)
     {
         hccast_log(LL_ERROR, "%s pthread_create error.\n", __func__);
@@ -3100,8 +3100,10 @@ int wifi_ctrl_wpas_p2p_thread_start(void)
 
     while (1)
     {
-        if (g_p2p_thread_ret != 0)
+        if (__atomic_load_n(&g_p2p_thread_ret, __ATOMIC_ACQUIRE) != 0)
         {
+            pthread_join(g_p2p_tid, NULL);
+            g_p2p_tid = 0;
             hccast_log(LL_ERROR, "wifi_p2p_thread_start failed\n");
             return HCCAST_WIFI_ERR_CMD_WPAS_OPEN_FAILED;
         }
@@ -3123,6 +3125,16 @@ int wifi_ctrl_wpas_p2p_thread_start(void)
     return ret;
 }
 
+int wifi_ctrl_wpas_p2p_thread_start(void)
+{
+    return wifi_ctrl_wpas_start_p2p(false);
+}
+
+int wifi_ctrl_wpas_p2p_only_thread_start(void)
+{
+    return wifi_ctrl_wpas_start_p2p(true);
+}
+
 static int wifi_ctrl_p2p_terminate(void)
 {
     char reply[1024] = {0};
@@ -3131,7 +3143,7 @@ static int wifi_ctrl_p2p_terminate(void)
     unsigned int len = sizeof(reply) - 1;
 
     wifi_ctrl_get_p2p_ifname(p2p_ifname, sizeof(p2p_ifname));
-    ret = wifi_ctrl_run_cmd(p2p_ifname, HCCAST_WIFI_MODE_HOSTAP, "TERMINATE", reply, &len);
+    ret = wifi_ctrl_run_cmd(p2p_ifname, HCCAST_WIFI_MODE_STA, "TERMINATE", reply, &len);
     if (ret < 0 || len == 0)
     {
         hccast_log(LL_ERROR, "ret = %d, reply: %s\n", ret, reply);
@@ -3142,13 +3154,16 @@ static int wifi_ctrl_p2p_terminate(void)
 
 int wifi_ctrl_wpas_p2p_thread_stop(void)
 {
-    wifi_ctrl_p2p_terminate();
     if (g_p2p_tid > 0)
     {
+        if (__atomic_load_n(&g_p2p_thread_ret, __ATOMIC_ACQUIRE) == 0)
+        {
+            wifi_ctrl_p2p_terminate();
+        }
         pthread_join(g_p2p_tid, NULL);
+        g_p2p_tid = 0;
     }
-    g_p2p_tid = 0;
-    g_p2p_thread_ret = 0;
+    __atomic_store_n(&g_p2p_thread_ret, 0, __ATOMIC_RELEASE);
 
     return HCCAST_WIFI_ERR_NO_ERROR;
 }
@@ -3173,22 +3188,12 @@ int wifi_ctrl_wpas_p2p_wps_pbc(void)
 
 int wifi_ctrl_wpas_p2p_wps_pbc_ex(char *bssid, char *peer_mac)
 {
-    char reply[1024] = {0};
-    char p2p_ifname[32] = {0};
-    char cmd[128] = "WPS_PBC";
-    int ret = HCCAST_WIFI_ERR_NO_ERROR;
-    unsigned int len = sizeof(reply) - 1;
-
+    (void)peer_mac;
+    if (!bssid || !bssid[0])
+        return HCCAST_WIFI_ERR_CMD_PARAMS_ERROR;
+    char cmd[128];
     snprintf(cmd, 128, "WPS_PBC %s", bssid);
-    wifi_ctrl_get_p2p_ifname(p2p_ifname, sizeof(p2p_ifname));
-
-    ret = wifi_ctrl_run_cmd(p2p_ifname, HCCAST_WIFI_MODE_STA, cmd, reply, &len);
-    if (ret < 0 || len == 0)
-    {
-        hccast_log(LL_ERROR, "%s run error!\n", cmd);
-    }
-
-    return ret;
+    return wifi_ctrl_wpas_p2p_expect_ok(cmd);
 }
 
 /* WPS enrollee with the given pin; the peer side verifies the pin typed

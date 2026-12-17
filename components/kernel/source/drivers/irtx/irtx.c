@@ -12,7 +12,6 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include <freertos/semphr.h>
-#include <nuttx/wqueue.h>
 #include <kernel/elog.h>
 #include <hcuapi/pinmux.h>
 #include <kernel/lib/fdt_api.h>
@@ -21,6 +20,7 @@
 #include <fcntl.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
+#include <hcuapi/irtx.h>
 
 
 #ifdef __HCRTOS__
@@ -43,7 +43,6 @@
 /*NEC send lsb first*/
 static const unsigned char IRTX_BIT_MASK[8] = { 0x01, 0x02, 0x04, 0x08, 0x10, 0x20 , 0x40, 0x80 };
 
-static struct work_s work;
 static int cur_ir_proto = 0;
 
 static irtx_reg_t *preg = (irtx_reg_t *)&IRTX0;
@@ -51,9 +50,12 @@ static int byte_idx;
 static int loop_cnt;
 static int bit_idx;
 static int byte_total;
-static const char * pbuf;
+static uint8_t nec_buf[4];
+static const char *pbuf = (const char *)nec_buf;
 static uint8_t fan_code[2];
 static SemaphoreHandle_t irtx_semphr = NULL;
+static SemaphoreHandle_t irtx_op_mutex = NULL;
+static volatile uint8_t irtx_busy;
 
 static inline void irtx_nec_setup_fifo(void)
 {
@@ -109,14 +111,10 @@ static inline void irtx_imtfan_setup_fifo(void)
 	}
 }
 
-static void irtx_finish_hsr_handler(void *data)
-{
-	xSemaphoreGive(irtx_semphr);
-}
-
 static void irtx_isr_handler(uint32_t data)
 {
 	uint8_t state = preg->isr.val;
+	BaseType_t higher_priority_task_woken = pdFALSE;
 
 	preg->isr.val = state;
 
@@ -129,16 +127,23 @@ static void irtx_isr_handler(uint32_t data)
 	if (state & F_IRTX_TX_FINISH_TRIGGER) {
 		preg->irtxctrl.irtx_en = 0;
 		preg->irtxctrl.tx_en = 0;
-		work_queue(HPWORK, &work, irtx_finish_hsr_handler, (void *)NULL, 0);
+		if (irtx_busy && irtx_semphr) {
+			irtx_busy = 0;
+			xSemaphoreGiveFromISR(irtx_semphr,
+					      &higher_priority_task_woken);
+			portYIELD_FROM_ISR(higher_priority_task_woken);
+		}
 	}
 }
 
 static int irtx_nec_write(const char *buf, int size)
 {
+	if (!buf || size != sizeof(nec_buf))
+		return -EINVAL;
+	memcpy(nec_buf, buf, sizeof(nec_buf));
 	byte_idx = 0;
 	bit_idx = 0;
 	byte_total = size;
-	pbuf = buf;
 
 	/*reset FIFO */
 	preg->host_fifo_data.val = 0;
@@ -152,10 +157,50 @@ static int irtx_nec_write(const char *buf, int size)
 
 	irtx_nec_setup_fifo();
 
+	irtx_busy = 1;
 	preg->irtxctrl.irtx_en = 1;
 	preg->irtxctrl.tx_en = 1;
 
 	return size;
+}
+
+static int irtx_nec_repeat_write(void)
+{
+	/* Prevent the near-empty ISR from appending stale full-frame state. */
+	byte_idx = 5;
+	bit_idx = 0;
+	byte_total = sizeof(nec_buf);
+
+	/* 38 kHz ticks: 9 ms mark, 2.25 ms space, 0.56 ms mark. */
+	preg->host_fifo_data.val = 0;
+	preg->fifoctrl.fifo_initial = 1;
+	preg->host_fifo_data.val = 0x8000 | 0x157;
+	preg->host_fifo_data.val = 0x0000 | 0x55;
+	preg->host_fifo_data.val = 0x8000 | 0x16;
+	irtx_busy = 1;
+	preg->irtxctrl.irtx_en = 1;
+	preg->irtxctrl.tx_en = 1;
+	return 0;
+}
+
+static void irtx_abort(void)
+{
+	uint8_t state;
+
+	taskENTER_CRITICAL();
+	irtx_busy = 0;
+	preg->irtxctrl.irtx_en = 0;
+	preg->irtxctrl.tx_en = 0;
+	preg->fifoctrl.fifo_initial = 1;
+	state = preg->isr.val;
+	preg->isr.val = state;
+	byte_idx = 0;
+	bit_idx = 0;
+	byte_total = 0;
+	taskEXIT_CRITICAL();
+	while (xSemaphoreTake(irtx_semphr, 0) == pdTRUE) {
+	}
+	xSemaphoreGive(irtx_semphr);
 }
 
 static int irtx_imtfan_write(const char *buf, int size)
@@ -172,6 +217,7 @@ static int irtx_imtfan_write(const char *buf, int size)
 
 	irtx_imtfan_setup_fifo();
 
+	irtx_busy = 1;
 	preg->irtxctrl.irtx_en = 1;
 	preg->irtxctrl.tx_en = 1;
 
@@ -182,11 +228,25 @@ static ssize_t irtx_write(struct file *filep, const char *buffer, size_t buflen)
 {
 	BaseType_t ret;
 
+	if (!irtx_semphr || !irtx_op_mutex)
+		return -ENODEV;
+	if (!buffer)
+		return -EINVAL;
+	if (cur_ir_proto == 0 && buflen != sizeof(nec_buf))
+		return -EINVAL;
+	if (cur_ir_proto == 1 && buflen < 1)
+		return -EINVAL;
+	if (cur_ir_proto != 0 && cur_ir_proto != 1)
+		return -EOPNOTSUPP;
+	if (xSemaphoreTake(irtx_op_mutex, 1000 / portTICK_PERIOD_MS) != pdTRUE)
+		return -EBUSY;
 	ret = xSemaphoreTake(irtx_semphr, 1000 / portTICK_PERIOD_MS);
 
 	if (ret == pdFALSE) {
 		log_e("send ir fail");
-		return -1;
+		irtx_abort();
+		xSemaphoreGive(irtx_op_mutex);
+		return -ETIMEDOUT;
 	}
 
 	/*nec decode*/
@@ -196,8 +256,54 @@ static ssize_t irtx_write(struct file *filep, const char *buffer, size_t buflen)
 	else if (cur_ir_proto == 1){
 		irtx_imtfan_write(buffer, buflen);
 	}
+	xSemaphoreGive(irtx_op_mutex);
 
 	return 0;
+}
+
+static int irtx_ioctl(struct file *filep, int cmd, unsigned long arg)
+{
+	struct irtx_nec_request req;
+	TickType_t timeout;
+	TickType_t start;
+	TickType_t elapsed;
+	BaseType_t ret;
+
+	(void)filep;
+	if (cmd != IRTX_SEND_NEC || !arg)
+		return -ENOTTY;
+	memcpy(&req, (const void *)arg, sizeof(req));
+	if (req.repeat > 1 || req.reserved[0] || req.reserved[1] || req.reserved[2])
+		return -EINVAL;
+	if (cur_ir_proto != 0)
+		return -EOPNOTSUPP;
+	if (!irtx_semphr || !irtx_op_mutex)
+		return -ENODEV;
+	timeout = pdMS_TO_TICKS(req.timeout_ms ? req.timeout_ms : 200);
+	if (!timeout)
+		timeout = 1;
+	start = xTaskGetTickCount();
+	if (xSemaphoreTake(irtx_op_mutex, timeout) != pdTRUE)
+		return -EBUSY;
+	elapsed = xTaskGetTickCount() - start;
+	ret = xSemaphoreTake(irtx_semphr, elapsed < timeout ? timeout - elapsed : 0);
+	if (ret != pdTRUE) {
+		irtx_abort();
+		xSemaphoreGive(irtx_op_mutex);
+		return -ETIMEDOUT;
+	}
+	if (req.repeat)
+		irtx_nec_repeat_write();
+	else
+		irtx_nec_write((const char *)req.data, sizeof(req.data));
+	elapsed = xTaskGetTickCount() - start;
+	ret = xSemaphoreTake(irtx_semphr, elapsed < timeout ? timeout - elapsed : 0);
+	if (ret == pdTRUE)
+		xSemaphoreGive(irtx_semphr);
+	else
+		irtx_abort();
+	xSemaphoreGive(irtx_op_mutex);
+	return ret == pdTRUE ? 0 : -ETIMEDOUT;
 }
 
 static const struct file_operations g_irtx_ops = {
@@ -206,7 +312,7 @@ static const struct file_operations g_irtx_ops = {
 	.read = dummy_read, /* read */
 	.write = irtx_write, /* write */
 	.seek = NULL, /* seek */
-	.ioctl = NULL, /* ioctl */
+	.ioctl = irtx_ioctl, /* ioctl */
 	.poll = NULL /* poll */
 #ifndef CONFIG_DISABLE_PSEUDOFS_OPERATIONS
 	,
@@ -245,11 +351,21 @@ static int irtx_probe(const char *node)
 	preg->fifoctrl.fifo_threshold = IRTX_FIFO_THR;
 
 	preg->ier.val = F_IRTX_FIFO_NEAR_EMPTY | F_IRTX_FIFO_EMPTY| F_IRTX_TX_FINISHED;
+	irtx_busy = 0;
 	
 	irtx_semphr = xSemaphoreCreateBinary();
-	xSemaphoreGive(irtx_semphr);
-	if(!irtx_semphr)
+	irtx_op_mutex = xSemaphoreCreateMutex();
+	if (!irtx_semphr || !irtx_op_mutex) {
 		log_e("Create irtx_semphr fail");
+		if (irtx_semphr)
+			vSemaphoreDelete(irtx_semphr);
+		if (irtx_op_mutex)
+			vSemaphoreDelete(irtx_op_mutex);
+		irtx_semphr = NULL;
+		irtx_op_mutex = NULL;
+		return -ENOMEM;
+	}
+	xSemaphoreGive(irtx_semphr);
 
 	register_driver("/dev/irtx", &g_irtx_ops, 0666, NULL);
 
@@ -266,7 +382,3 @@ static int irtx_driver_init(void)
 }
 
 module_driver(irtx, irtx_driver_init, NULL, 0)
-
-
-
-

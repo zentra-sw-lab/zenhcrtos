@@ -4,9 +4,22 @@
 
 #if (I2C_USE_DMA==1)
 
-static int i2c_transfer(const char *i2c_devpath, struct i2c_msg_s *msgs, int num)
+#ifdef CONFIG_HC_HYNITRON_GETDATA_IN_INTERRUPT
+/* Output trees whose .config predates the option */
+#ifndef CONFIG_TP_IRQ_I2C_BAUDRATE
+#define CONFIG_TP_IRQ_I2C_BAUDRATE 400000
+#endif
+#endif
+
+static int i2c_transfer(struct hyn_ts_data *ts_data, struct i2c_msg_s *msgs, int num)
 {
-#ifndef CONFIG_HC_HYNITRON_GETDATA_IN_INTERRUPT
+#ifdef CONFIG_HC_HYNITRON_GETDATA_IN_INTERRUPT
+	/* Only hyn_irq_read() owns the bus in interrupt context */
+	if (ts_data->irq_read_active)
+		return hc_i2c_transfer_noirq_speed(ts_data->i2c_id, msgs, num,
+						   CONFIG_TP_IRQ_I2C_BAUDRATE);
+#endif
+	const char *i2c_devpath = ts_data->client->adapter;
 	int fd = 0;
 	int ret = 0;
 	int retry = 3;
@@ -29,13 +42,6 @@ static int i2c_transfer(const char *i2c_devpath, struct i2c_msg_s *msgs, int num
 	close(fd);
 
 	return ret;
-#else
-	int len = strlen(i2c_devpath);
-	char last_char = i2c_devpath[len - 1];
-
-	int id = last_char - '0';
-	return hc_i2c_transfer_noirq(id, msgs, num);
-#endif
 }
 
 int hyn_read_data(struct hyn_ts_data *ts_data,u8 *buf, u16 length)
@@ -49,7 +55,7 @@ int hyn_read_data(struct hyn_ts_data *ts_data,u8 *buf, u16 length)
     i2c_msg_s.flags = I2C_M_RD;
     i2c_msg_s.length = length;
     i2c_msg_s.buffer = buf;
-    ret = i2c_transfer(ts_data->client->adapter, &i2c_msg_s, 1);
+    ret = i2c_transfer(ts_data, &i2c_msg_s, 1);
 #ifndef CONFIG_HC_HYNITRON_GETDATA_IN_INTERRUPT
     mutex_unlock(&ts_data->mutex_bus);
 #endif
@@ -69,7 +75,7 @@ int hyn_write_data(struct hyn_ts_data *ts_data, u8 *buf, u8 reg_length, u16 leng
     i2c_msg_s.flags = 0;
     i2c_msg_s.length = length;
     i2c_msg_s.buffer = buf;
-    ret = i2c_transfer(ts_data->client->adapter, &i2c_msg_s, 1);
+    ret = i2c_transfer(ts_data, &i2c_msg_s, 1);
 #ifndef CONFIG_HC_HYNITRON_GETDATA_IN_INTERRUPT
     mutex_unlock(&ts_data->mutex_bus);
 #endif
@@ -97,13 +103,13 @@ int hyn_wr_reg(struct hyn_ts_data *ts_data, u32 reg_addr, u8 reg_length, u8 *rbu
     i2c_msg_s[0].flags = 0;
     i2c_msg_s[0].length = cmd_length;
     i2c_msg_s[0].buffer = wbuf;
-    ret = i2c_transfer(ts_data->client->adapter, &i2c_msg_s[0], 1);
+    ret = i2c_transfer(ts_data, &i2c_msg_s[0], 1);
     if(rlength){
         i2c_msg_s[1].addr = ts_data->client->addr;
         i2c_msg_s[1].flags = I2C_M_RD;
         i2c_msg_s[1].buffer = rbuf;
         i2c_msg_s[1].length = rlength;
-        ret |= i2c_transfer(ts_data->client->adapter, &i2c_msg_s[1], 1);
+        ret |= i2c_transfer(ts_data, &i2c_msg_s[1], 1);
     }
 #ifndef CONFIG_HC_HYNITRON_GETDATA_IN_INTERRUPT
     mutex_unlock(&ts_data->mutex_bus);

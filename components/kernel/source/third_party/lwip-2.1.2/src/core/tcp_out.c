@@ -1214,14 +1214,15 @@ tcp_build_sack_option(const struct tcp_pcb *pcb, u32_t *opts, u8_t num_sacks)
 /** Build a window scale option (3 bytes long) at the specified options pointer)
  *
  * @param opts option pointer where to store the window scale option
+ * @param scale receive window shift offered by this connection
  */
 static void
-tcp_build_wnd_scale_option(u32_t *opts)
+tcp_build_wnd_scale_option(u32_t *opts, u8_t scale)
 {
   LWIP_ASSERT("tcp_build_wnd_scale_option: invalid opts", opts != NULL);
 
   /* Pad with one NOP option to make everything nicely aligned */
-  opts[0] = PP_HTONL(0x01030300 | TCP_RCV_SCALE);
+  opts[0] = PP_HTONL(0x01030300 | scale);
 }
 #endif
 
@@ -1514,7 +1515,7 @@ tcp_output_segment(struct tcp_seg *seg, struct tcp_pcb *pcb, struct netif *netif
 #endif
 #if LWIP_WND_SCALE
   if (seg->flags & TF_SEG_OPTS_WND_SCALE) {
-    tcp_build_wnd_scale_option(opts);
+    tcp_build_wnd_scale_option(opts, tcp_rcv_window_scale(pcb));
     opts += 1;
   }
 #endif

@@ -189,6 +189,9 @@ static void gma_clear_mask(struct hcfb_device *fbdev)
 
 static void gma_show_onoff(struct hcfb_device *fbdev, bool on)
 {
+	if (on && fbdev->buffer_source == HCFB_BUFFER_SOURCE_MMZ1 &&
+	    !fbdev->fb_mem)
+		on = false;
 	gma_set_mask(fbdev);
 	REG32_SET_FIELD2(fbdev->iobase + HC_GMA_CTL, 0, 1, !!on);
 	gma_clear_mask(fbdev);
@@ -917,17 +920,17 @@ static void hcfb_hwinit(struct hcfb_device *fbdev,
 	free(palette.palette);
 }
 
-static void hcfb_free_mem(struct fb_info *info)
+static void hcfb_free_pixels(struct fb_info *info)
 {
 	struct hcfb_device *fbdev = (struct hcfb_device *)(info->par);
-
-	free_palette(fbdev);
 
 	if (fbdev->buffer_source == HCFB_BUFFER_SOURCE_NONE)
 		return;
 
 	if (fbdev->buffer_source == HCFB_BUFFER_SOURCE_MMZ0)
 		mmz_free(0, fbdev->fb_mem);
+	else if (fbdev->buffer_source == HCFB_BUFFER_SOURCE_MMZ1)
+		mmz_free(1, fbdev->fb_mem);
 	else if (fbdev->buffer_source == HCFB_BUFFER_SOURCE_STATIC_ALLOC){
 		//nothing to do
 	}else
@@ -940,6 +943,12 @@ static void hcfb_free_mem(struct fb_info *info)
 	info->fix.smem_len = 0;
 	info->screen_base = NULL;
 	info->screen_size = 0;
+}
+
+static void hcfb_free_mem(struct fb_info *info)
+{
+	free_palette((struct hcfb_device *)info->par);
+	hcfb_free_pixels(info);
 }
 
 static int hcfb_put_fix(struct fb_info *info, struct fb_fix_screeninfo *fix)
@@ -979,6 +988,10 @@ static int hcfb_alloc_mem(struct fb_info *info)
 	struct hcfb_device *fbdev = (struct hcfb_device *)(info->par);
 	int layer_size;
 
+	if (fbdev->buffer_source == HCFB_BUFFER_SOURCE_MMZ1 &&
+	    fbdev->buffer_suspended)
+		return -EBUSY;
+
 	fbdev->pitch = eval_pitch_byte(info->var.xres_virtual, info->var.bits_per_pixel);
 	info->fix.line_length = fbdev->pitch;
 
@@ -994,7 +1007,9 @@ static int hcfb_alloc_mem(struct fb_info *info)
 		if (layer_size <= fbdev->fb_len)
 			return 0;
 
-		if (fbdev->buffer_source == HCFB_BUFFER_SOURCE_MMZ0 || fbdev->buffer_source == HCFB_BUFFER_SOURCE_STATIC_ALLOC) {
+		if (fbdev->buffer_source == HCFB_BUFFER_SOURCE_MMZ0 ||
+		    fbdev->buffer_source == HCFB_BUFFER_SOURCE_MMZ1 ||
+		    fbdev->buffer_source == HCFB_BUFFER_SOURCE_STATIC_ALLOC) {
 			printf("fail to allocate framebuffer (size: %dK))", layer_size / 1024);
 			return -ENOMEM;
 		} else {
@@ -1007,6 +1022,8 @@ static int hcfb_alloc_mem(struct fb_info *info)
 		layer_size += fbdev->extra_fb_len;
 		if (fbdev->buffer_source == HCFB_BUFFER_SOURCE_MMZ0) {
 			fbdev->fb_mem = mmz_malloc(0, layer_size);
+		} else if (fbdev->buffer_source == HCFB_BUFFER_SOURCE_MMZ1) {
+			fbdev->fb_mem = mmz_memalign(1, 32, layer_size);
 		} else if (fbdev->buffer_source == HCFB_BUFFER_SOURCE_STATIC_ALLOC) {
 			if (fbdev->use_static_header) {
 				if (!fbdev->static_header) {
@@ -1051,6 +1068,55 @@ static int hcfb_alloc_mem(struct fb_info *info)
 	return 0;
 }
 
+/* fb.c serializes this operation with blank, pan, open and close. */
+static int hcfb_buffer_set_active(struct fb_info *info, unsigned long active)
+{
+	struct hcfb_device *fbdev = info->par;
+	unsigned int waited;
+	int ret;
+
+	if (fbdev->buffer_source != HCFB_BUFFER_SOURCE_MMZ1)
+		return -EOPNOTSUPP;
+	if (active > 1)
+		return -EINVAL;
+	if (active) {
+		if (fbdev->fb_mem)
+			return 0;
+		fbdev->buffer_suspended = false;
+		ret = hcfb_alloc_mem(info);
+		if (ret) {
+			fbdev->buffer_suspended = true;
+			return ret;
+		}
+		memset(fbdev->fb_mem, 0, fbdev->fb_len);
+		vPortCacheFlush(fbdev->fb_mem, fbdev->fb_len);
+		if (!fbdev->hwinited) {
+			hcfb_hwinit(fbdev, &info->var);
+			fbdev->hwinited = 1;
+		}
+		hcfb_update(fbdev, &info->var);
+		gma_dmba_update(fbdev);
+		gma_show_onoff(fbdev, false);
+		return 0;
+	}
+	if (!fbdev->fb_mem) {
+		fbdev->buffer_suspended = true;
+		return 0;
+	}
+	gma_show_onoff(fbdev, false);
+	/* Never return storage to KSHM while the display engine can read it. */
+	for (waited = 0; waited < 200; waited += 5) {
+		if (!(REG32_READ(fbdev->iobase + HC_GMA_CTL_HW) & BIT(0)))
+			break;
+		usleep(5000);
+	}
+	if (REG32_READ(fbdev->iobase + HC_GMA_CTL_HW) & BIT(0))
+		return -ETIMEDOUT;
+	hcfb_free_pixels(info);
+	fbdev->buffer_suspended = true;
+	return 0;
+}
+
 static void hcfb_set_default_fix(struct fb_fix_screeninfo *fix)
 {
 	fix->xpanstep = 1;		/* zero if no hardware panning  */
@@ -1084,6 +1150,9 @@ static int hcfb_blank(int blank, struct fb_info *info)
 {
 	struct hcfb_device *fbdev = (struct hcfb_device *)info->par;
 	if (blank == FB_BLANK_UNBLANK) {
+		if (fbdev->buffer_source == HCFB_BUFFER_SOURCE_MMZ1 &&
+		    !fbdev->fb_mem)
+			return -EBUSY;
 		gma_show_onoff(fbdev, 1);
 	} else if (blank == FB_BLANK_NORMAL) {
 		gma_show_onoff(fbdev, 0);
@@ -1333,6 +1402,10 @@ static int hcfb_set_par(struct fb_info *info)
 	int ret = 0;
 	bool onoff = fbdev->gma_onoff;
 
+	if (fbdev->buffer_source == HCFB_BUFFER_SOURCE_MMZ1 &&
+	    fbdev->buffer_suspended)
+		return -EBUSY;
+
 	info->fix.line_length = eval_pitch_byte(var->xres_virtual, var->bits_per_pixel);
 
 	if (fbdev->hwinited) {
@@ -1390,12 +1463,24 @@ static int hcfb_ioctl(struct fb_info *info, u32 cmd, unsigned long arg)
 	unsigned long on = 0;
 
 	switch (cmd) {
+	case HCFBIOGET_BUFFER_RECLAIMABLE:
+		if (!arg)
+			return -EINVAL;
+		*(unsigned int *)arg = fbdev->buffer_source == HCFB_BUFFER_SOURCE_MMZ1;
+		return 0;
+	case HCFBIOSET_BUFFER_ACTIVE:
+		return hcfb_buffer_set_active(info, arg);
 	case FIOC_MMAP: /* Get color plane info */
 	{
 		void **ppv = (void **)((uintptr_t)arg);
 		// struct hcfb_device *fbdev = (struct hcfb_device *)info->par;
 
 		/* Return the address corresponding to the start of frame buffer. */
+		if (fbdev->buffer_source == HCFB_BUFFER_SOURCE_MMZ1 &&
+		    !fbdev->fb_mem) {
+			*ppv = NULL;
+			return -ENODEV;
+		}
 
 		if(fbdev->mmap_cache == HCFB_MMAP_NO_CACHE){
 			*ppv = (void *)MIPS_UNCACHED_ADDR(info->fix.smem_start);
@@ -1491,6 +1576,13 @@ static int hcfb_open(struct fb_info *info, int user)
 		return -1;
 	}
 
+	/* Opening another descriptor must not steal the buffer back from AV. */
+	if (fbdev->buffer_source == HCFB_BUFFER_SOURCE_MMZ1 &&
+	    fbdev->buffer_suspended) {
+		if (user)
+			fbdev->open_cnt++;
+		return 0;
+	}
 	ret = hcfb_alloc_mem(info);
 	if (ret) {
 		fb_err(info,
@@ -1722,6 +1814,8 @@ static int hcfb_probe(const char *node, int id)
 			fbdev->buffer_source = HCFB_BUFFER_SOURCE_SYSTEM;
 		else if (!strcmp(buffer_source, "mmz0"))
 			fbdev->buffer_source = HCFB_BUFFER_SOURCE_MMZ0;
+		else if (!strcmp(buffer_source, "mmz1"))
+			fbdev->buffer_source = HCFB_BUFFER_SOURCE_MMZ1;
 		else if (!strcmp(buffer_source, "static"))
 			fbdev->buffer_source = HCFB_BUFFER_SOURCE_STATIC_ALLOC;
 		else if (!strcmp(buffer_source, "none"))

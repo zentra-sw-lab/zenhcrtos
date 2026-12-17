@@ -315,6 +315,16 @@ struct tcp_seg {
 #define TCPWND_MAX         0xFFFFFFFFU
 #define TCPWND_CHECK16(x)  LWIP_ASSERT("window size > 0xFFFF", (x) <= 0xFFFF)
 #define TCPWND_MIN16(x)    ((u16_t)LWIP_MIN((x), 0xFFFF))
+
+static inline u8_t
+tcp_rcv_window_scale(const struct tcp_pcb *pcb)
+{
+  u8_t scale = TCP_RCV_SCALE;
+  while (scale < 14 && TCP_WND_CONFIGURED(pcb) > (0xffffUL << scale)) {
+    ++scale;
+  }
+  return scale;
+}
 #else /* LWIP_WND_SCALE */
 #define TCPWNDSIZE_F       U16_F
 #define TCPWND_MAX         0xFFFFU

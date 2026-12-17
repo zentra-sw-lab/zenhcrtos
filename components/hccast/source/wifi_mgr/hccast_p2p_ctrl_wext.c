@@ -6,6 +6,9 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <errno.h>
+#include <ctype.h>
+#include <limits.h>
+#include <time.h>
 #include <stdlib.h>
 #include <stdbool.h>
 #include <pthread.h>
@@ -43,6 +46,13 @@ static bool g_p2p_connected = false;
 static bool g_p2p_wps_armed = false;    /* WPS started (pbc or pin), waiting PROVISIONING_DONE */
 static bool g_show_pin_reported = false; /* one SHOW_PIN notify per pairing transaction */
 
+static int64_t get_time_us(void)
+{
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return (int64_t)now.tv_sec * 1000000LL + now.tv_nsec / 1000;
+}
+
 static p2p_network_list_st g_p2p_network_list = {0};
 
 void p2p_ctrl_wext_get_network_list(p2p_network_list_st *out)
@@ -53,8 +63,35 @@ void p2p_ctrl_wext_get_network_list(p2p_network_list_st *out)
 
 void p2p_ctrl_wext_restore_network_list(const p2p_network_list_st *in)
 {
-    if (in)
-        memcpy(&g_p2p_network_list, in, sizeof(g_p2p_network_list));
+    if (!in)
+        return;
+
+    memset(&g_p2p_network_list, 0, sizeof(g_p2p_network_list));
+    int count = 0;
+    for (int i = 0; i < P2P_MAX_NETWORK_LIST; i++)
+    {
+        const p2p_network_st *restored = &in->network[i];
+        if (!restored->bssid[0])
+            continue;
+
+        int slot = 0;
+        for (; slot < count; slot++)
+        {
+            const p2p_network_st *saved = &g_p2p_network_list.network[slot];
+            if (strcmp(saved->ssid, restored->ssid) == 0 &&
+                strcasecmp(saved->bssid, restored->bssid) == 0)
+                break;
+        }
+
+        if (slot == count)
+        {
+            g_p2p_network_list.network[count++] = *restored;
+        }
+        else if (restored->last_time > g_p2p_network_list.network[slot].last_time)
+        {
+            g_p2p_network_list.network[slot] = *restored;
+        }
+    }
 }
 
 #ifdef HC_RTOS
@@ -942,6 +979,7 @@ static void udhcpc_cb(unsigned int data)
     if (in && in->stat)
     {
         inet_aton(in->gw, &g_ip_addr);
+        hccast_log(LL_NOTICE, "P2P DHCP lease mono_ms=%lld\n", (long long)(get_time_us() / 1000));
         hccast_log(LL_INFO, "got local ip: %s\n", in->ip);
         hccast_log(LL_INFO, "got local gw: %s\n", in->gw);
         hccast_log(LL_INFO, "got peer  ip: %s\n", inet_ntoa(g_ip_addr));
@@ -977,6 +1015,7 @@ static udhcp_conf_t g_p2p_udhcpc_conf =
 
 static int p2p_ctrl_wext_udhcpc_start()
 {
+    hccast_log(LL_NOTICE, "P2P DHCP start mono_ms=%lld\n", (long long)(get_time_us() / 1000));
     udhcpc_start(&g_p2p_udhcpc_conf);
     return HCCAST_WIFI_ERR_NO_ERROR;
 }
@@ -993,6 +1032,9 @@ int p2p_ctrl_get_peer_ifa(char *ssid, size_t ssid_len, char *bssid, size_t bssid
     int argc;
     char *resp = calloc(BUFFER_LEN, sizeof(char));
     char val[128] = {0};
+
+    if (!resp)
+        return HCCAST_WIFI_ERR_MEM;
 
     argc = 0;
     argv[argc++] = "iwpriv";
@@ -1173,14 +1215,25 @@ void p2p_ctrl_wext_wpas_attr_init(void)
     iwpriv_cmd(argc, argv, NULL);
     usleep(1000);
 
+    /* The RTL8733BU firmware still emits WFD IEs when the control port is
+     * cleared. In plain P2P mode, set the Source role (0) so these IEs do
+     * not advertise a Primary Sink (1). */
     argc = 3;
-    argv[argc++] = "wfd_type=1";
-    iwpriv_cmd(argc, argv, NULL);
+    argv[argc++] = g_mira_param.disable_wfd ? "wfd_type=0" : "wfd_type=1";
+    int wfd_type_ret = iwpriv_cmd(argc, argv, NULL);
     usleep(1000);
 
     argc = 3;
-    argv[argc++] = "wfd_enable=1";
-    iwpriv_cmd(argc, argv, NULL);
+    argv[argc++] = g_mira_param.disable_wfd ? "wfd_enable=0" : "wfd_enable=1";
+    int wfd_ret = iwpriv_cmd(argc, argv, NULL);
+    if (g_mira_param.disable_wfd)
+    {
+        if (wfd_type_ret == 0 && wfd_ret == 0)
+            hccast_log(LL_NOTICE, "P2P: WFD type=0 (Source), control port disabled\n");
+        else
+            hccast_log(LL_ERROR, "P2P: plain WFD configuration failed (type=%d, port=%d)\n",
+                       wfd_type_ret, wfd_ret);
+    }
     usleep(1000);
 
     argc = 3;
@@ -1439,12 +1492,48 @@ int p2p_ctrl_wext_del_bonjour_service(char *data)
 	return 0;
 }
 
-static int64_t get_time_us(void)
+static bool p2p_ctrl_wext_valid_bssid(const char *bssid)
 {
-    struct timeval tv;
-    gettimeofday(&tv, NULL);
+    if (strlen(bssid) != 17 || !strcmp(bssid, "00:00:00:00:00:00"))
+        return false;
+    for (int i = 0; i < 17; i++)
+    {
+        if (i % 3 == 2 ? bssid[i] != ':' : !isxdigit((unsigned char)bssid[i]))
+            return false;
+    }
+    return true;
+}
 
-    return (int64_t)tv.tv_sec * 1000000LL + tv.tv_usec;
+static int p2p_ctrl_wext_persistent_id(const char *ssid, const char *bssid)
+{
+    if (!ssid[0] || !p2p_ctrl_wext_valid_bssid(bssid))
+        return -1;
+
+    hccast_wifi_list_net_result_t *networks = calloc(1, sizeof(*networks));
+    if (!networks)
+        return -1;
+    char ifname[32] = {0};
+    wifi_ctrl_get_p2p_ifname(ifname, sizeof(ifname));
+    int id = -1;
+    int matches = 0;
+    if (wifi_ctrl_get_list_net(ifname, networks) == HCCAST_WIFI_ERR_NO_ERROR)
+    {
+        for (int i = 0; i < networks->net_num && i < APLIST_NUM; i++)
+        {
+            const hccast_wifi_list_net_info_t *net = &networks->netinfo[i];
+            if (strcmp(ssid, net->ssid) || strcasecmp(bssid, net->bssid) ||
+                !strstr(net->flags, "[P2P-PERSISTENT]"))
+                continue;
+            char *end;
+            long candidate = strtol(net->net_id, &end, 10);
+            if (end == net->net_id || *end || candidate < 0 || candidate > INT_MAX)
+                continue;
+            id = (int)candidate;
+            matches++;
+        }
+    }
+    free(networks);
+    return matches == 1 ? id : -1;
 }
 
 // rtos
@@ -1469,6 +1558,10 @@ static void *p2p_ctrl_wext_thread(void *arg)
             if (p2p_state_last != p2p_state_curr)
             {
                 hccast_log(LL_SPEW, "p2p_state: %d\n", p2p_state_curr);
+                if (p2p_state_curr >= P2P_STATE_RX_PROVISION_DIS_REQ ||
+                    p2p_state_last >= P2P_STATE_RX_PROVISION_DIS_REQ)
+                    hccast_log(LL_NOTICE, "P2P driver state %d->%d mono_ms=%lld\n",
+                               p2p_state_last, p2p_state_curr, (long long)(get_time_us() / 1000));
 
                 if (P2P_STATE_GONEGO_ING == p2p_state_curr || P2P_STATE_RECV_INVITE_REQ_DISMATCH == p2p_state_curr)   /* P2P_STATE_GONEGO_ING = 9*/
                 {
@@ -1516,26 +1609,20 @@ static void *p2p_ctrl_wext_thread(void *arg)
                     is_p2p_connecting = true;
                     p2p_connect_time = get_time_us();
 
+                    int provision_result = HCCAST_WIFI_ERR_CMD_RUN_FAILED;
                     if (P2P_STATE_RECV_INVITE_REQ_MATCH == p2p_state_curr)
                     {
                         char ssid[WIFI_MAX_SSID_LEN] = {0};
                         char bssid[WIFI_MAX_SSID_LEN] = {0};
 
-                        p2p_ctrl_get_peer_ifa(ssid, sizeof(ssid) - 1, bssid, sizeof(bssid) - 1, NULL, 0);
-
-                        int found_id = 0;
-                        for (int i = 0; i < P2P_MAX_NETWORK_LIST; i++)
+                        p2p_ctrl_get_peer_ifa(ssid, sizeof(ssid), bssid, sizeof(bssid), NULL, 0);
+                        int found_id = p2p_ctrl_wext_persistent_id(ssid, bssid);
+                        if (found_id >= 0)
                         {
-                            if (!memcmp(g_p2p_network_list.network[i].ssid, ssid, sizeof(g_p2p_network_list.network[i].ssid))\
-                                    && !strncasecmp(g_p2p_network_list.network[i].bssid+3, bssid+3, sizeof(g_p2p_network_list.network[i].bssid)-3))
-                            {
-                                found_id = i;
-                                break;
-                            }
+                            provision_result = wifi_ctrl_p2p_add_group(found_id);
                         }
-
-                        wifi_ctrl_p2p_add_group(found_id);
-                        hccast_log(LL_NOTICE, "P2P_STATE_RECV_INVITE_REQ_MATCH (id %d)\n", found_id);
+                        hccast_log(LL_NOTICE, "P2P_STATE_RECV_INVITE_REQ_MATCH id=%d rc=%d mono_ms=%lld\n",
+                                   found_id, provision_result, (long long)(get_time_us() / 1000));
                     }
                     else
                     {
@@ -1549,22 +1636,25 @@ static void *p2p_ctrl_wext_thread(void *arg)
 
                             p2p_ctrl_get_pin_buf(pinbuf, sizeof(pinbuf));
                             if (pinbuf[0])
-                                wifi_ctrl_p2p_wps_pin_ex(bssid, pinbuf);
-                            else
-                                hccast_log(LL_ERROR, "WPS pin inject skipped: no pin "
-                                           "set (upper layer must set_pin); the "
-                                           "connect watchdog will recover\n");
+                                provision_result = wifi_ctrl_p2p_wps_pin_ex(bssid, pinbuf);
                         }
                         else
                         {
-                            wifi_ctrl_p2p_wps_pbc_ex(bssid, mac);
+                            provision_result = wifi_ctrl_p2p_wps_pbc_ex(bssid, mac);
                         }
 #endif
-                        //hccast_wifi_mgr_p2p_wps_pbc();
-                        hccast_log(LL_NOTICE, "P2P_STATE_GONEGO_OK\n");
+                        hccast_log(LL_NOTICE, "P2P_STATE_GONEGO_OK WPS rc=%d mono_ms=%lld\n",
+                                   provision_result, (long long)(get_time_us() / 1000));
                     }
 
-                    g_p2p_wps_armed = true;
+                    g_p2p_wps_armed = provision_result == HCCAST_WIFI_ERR_NO_ERROR;
+                    if (!g_p2p_wps_armed)
+                    {
+                        is_p2p_connecting = false;
+                        p2p_connect_time = 0;
+                        p2p_ctrl_wext_set_enable(false);
+                        g_mira_param.state_update_func(HCCAST_P2P_STATE_CONNECT_FAILED);
+                    }
                 }
                 else if (P2P_STATE_PROVISIONING_ING == p2p_state_curr)     /* P2P_STATE_PROVISIONING_ING = 13 */
                 {
@@ -1577,13 +1667,14 @@ static void *p2p_ctrl_wext_thread(void *arg)
                     g_p2p_connected = true;
                     is_p2p_connecting = false;
                     p2p_connect_time = 0;
-                    if (2 == p2p_ctrl_wext_device_is_go())
-                    {
+                    bool dhcp_client = 2 == p2p_ctrl_wext_device_is_go();
+                    if (dhcp_client)
                         p2p_ctrl_wext_udhcpc_stop();
-                        p2p_ctrl_wext_udhcpc_start();
-                    }
 
+                    /* The DHCP callback may read the group list as soon as it gets a lease. */
                     p2p_ctrl_p2p_store_network(&g_p2p_network_list);
+                    if (dhcp_client)
+                        p2p_ctrl_wext_udhcpc_start();
                     hccast_log(LL_NOTICE, "p2p connected!\n");
                 }
                 else if ((g_p2p_connected && P2P_STATE_PROVISIONING_DONE != p2p_state_curr) \

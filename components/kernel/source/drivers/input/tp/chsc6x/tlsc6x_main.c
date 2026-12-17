@@ -228,15 +228,25 @@ static void tlsc6x_virtual_keys_init(void)
     iic access interface
 */
 
+#if CONFIG_CHSC6X_GETDATA_IN_INTERRUPT
+/* Output trees whose .config predates the option */
+#ifndef CONFIG_TP_IRQ_I2C_BAUDRATE
+#define CONFIG_TP_IRQ_I2C_BAUDRATE 400000
+#endif
+
+static int tlsc6x_i2c_id = -1;
+static u8 tlsc6x_irq_read_active;	/* set while tlsc6x_irq_read() owns the bus */
+static struct hc_i2c_deferred tlsc6x_irq_read_req;
+#endif
+
 static int i2c_transfer(const char *i2c_devpath, struct i2c_msg_s *msgs, int num)
 {
 #if CONFIG_CHSC6X_GETDATA_IN_INTERRUPT
-	int len = strlen(i2c_devpath);
-	char last_char = i2c_devpath[len - 1];
-
-	int id = last_char - '0';
-	return hc_i2c_transfer_noirq(id, msgs, num);
-#else
+	/* Only tlsc6x_irq_read() owns the bus in interrupt context */
+	if (tlsc6x_irq_read_active)
+		return hc_i2c_transfer_noirq_speed(tlsc6x_i2c_id, msgs, num,
+						   CONFIG_TP_IRQ_I2C_BAUDRATE);
+#endif
 	int fd = 0;
 	int ret = 0;
 	int retry = 3;
@@ -259,7 +269,6 @@ static int i2c_transfer(const char *i2c_devpath, struct i2c_msg_s *msgs, int num
 	close(fd);
 
 	return ret;
-#endif
 }
 
 int tlsc6x_i2c_read_sub(struct i2c_client *client, char *writebuf, int writelen, char *readbuf, int readlen)
@@ -1036,17 +1045,36 @@ static void tlsc6x_irq_report_work(struct work_struct *work)
     tlsc6x_update_data();
 }
 
+#if CONFIG_CHSC6X_GETDATA_IN_INTERRUPT
+/*
+ * Runs with the I2C bus owned: either directly from
+ * touch_event_thread_handler() when the bus is idle, or right after another
+ * device's transfer on the same bus ends (normally in the I2C transfer-done
+ * interrupt; see hc_i2c_run_or_defer() for the interrupt state). The GPIO
+ * interrupt stays disabled until the touch data has been read.
+ */
+static void tlsc6x_irq_read(void *arg)
+{
+	tlsc6x_irq_read_active = 1;
+	tlsc6x_update_data();
+	tlsc6x_irq_read_active = 0;
+
+	gpio_irq_enable(g_tp_drvdata->platform_data->irq_gpio_number);
+}
+#endif
+
 static void touch_event_thread_handler(uint32_t data)
 {
 #if CONFIG_CHSC6X_GETDATA_IN_INTERRUPT
 	gpio_irq_disable(g_tp_drvdata->platform_data->irq_gpio_number);
 
-	tlsc6x_update_data();
+	/* 0: read done now, 1: read queued behind the transfer on the wire */
+	if (hc_i2c_run_or_defer(tlsc6x_i2c_id, &tlsc6x_irq_read_req) >= 0)
+		return;
 
 	gpio_irq_enable(g_tp_drvdata->platform_data->irq_gpio_number);
-#else
-	queue_work(g_tp_drvdata->tlsc6x_workqueue, &g_tp_drvdata->work_report);
 #endif
+	queue_work(g_tp_drvdata->tlsc6x_workqueue, &g_tp_drvdata->work_report);
 
 	return;
 }
@@ -2354,6 +2382,13 @@ enum hrtimer_restart tpd_esd_kthread_hrtimer_func_status(struct hrtimer *timer)
 static int tlsc6x_request_irq_work(void)
 {
     int ret = 0;
+
+#if CONFIG_CHSC6X_GETDATA_IN_INTERRUPT
+    tlsc6x_i2c_id = hc_i2c_devpath_to_id(g_tp_drvdata->client->adapter);
+    if (tlsc6x_i2c_id < 0)
+        tlsc_err("invalid i2c-devpath %s, touch data read in task\n", g_tp_drvdata->client->adapter);
+    hc_i2c_deferred_init(&tlsc6x_irq_read_req, tlsc6x_irq_read, NULL);
+#endif
 
     gpio_configure(g_tp_drvdata->platform_data->irq_gpio_number, GPIO_DIR_INPUT | GPIO_IRQ_FALLING);
     ret = gpio_irq_request(g_tp_drvdata->platform_data->irq_gpio_number, touch_event_thread_handler, 0);

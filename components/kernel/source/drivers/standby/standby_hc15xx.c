@@ -188,12 +188,13 @@ void standby_close_clocks(void)
 
 void STANDBY_ATTR_TEXT standby_close_ddr(void)
 {
+	REG8_READ(0xb8801004);
 	REG8_WRITE(0xb8801004, 0x00);
 	REG32_CLR_BIT(0xb8801033, 0x1 << 5);
-	REG32_SET_BIT(0xb8801000, 0x9 << 10);
-	REG32_SET_BIT(0xb8801000, 0x1 << 14);
+	REG32_SET_BIT(0xb880108c, 0x9 << 10);
+	REG32_SET_BIT(0xb880108c, 0x1 << 14);
 
-	while (((REG32_READ(0xb8801000) >> 15) & 0x01) != 1);
+	while (((REG32_READ(0xb880108c) >> 15) & 0x01) != 1);
 	/* 关闭 DDR 时钟 */
 	REG32_SET_BIT(0xb8800060, 0x1 << 15);
 

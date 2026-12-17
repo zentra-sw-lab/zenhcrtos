@@ -370,6 +370,12 @@ static int input_ioctl(struct file *filep, int cmd, unsigned long arg)
 
 	switch (cmd) {
 
+	case EVIOCGID:
+		if (!arg)
+			return -EINVAL;
+		memcpy((void __user *)arg, &dev->__id, sizeof(dev->__id));
+		return 0;
+
 	case EVIOCGRAB:
 		if (arg)
 			return input_grab_device(dev);

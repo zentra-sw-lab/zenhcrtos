@@ -906,6 +906,8 @@
 #define MSC_RAW			0x03
 #define MSC_SCAN		0x04
 #define MSC_TIMESTAMP		0x05
+#define MSC_RC_PROTOCOL		0x06
+#define MSC_RC_REPEAT		0x07
 #define MSC_MAX			0x07
 #define MSC_CNT			(MSC_MAX+1)
 

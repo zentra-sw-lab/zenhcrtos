@@ -13,6 +13,7 @@
 #define HCCAST_P2P_BEARER_OWNER_BIT(owner) (1U << (owner))
 
 extern int hccast_wifi_mgr_p2p_state_bridge(hccast_p2p_state_e state);
+extern int hccast_wifi_mgr_p2p_only_state_bridge(hccast_p2p_state_e state);
 extern void hccast_wifi_mgr_p2p_set_user_state_cb(hccast_wifi_mgr_p2p_state_callback cb);
 
 static pthread_mutex_t g_p2p_bearer_mutex = PTHREAD_MUTEX_INITIALIZER;
@@ -31,6 +32,8 @@ static const char *hccast_p2p_bearer_owner_name(hccast_p2p_bearer_owner_e owner)
             return "MIRACAST";
         case HCCAST_P2P_BEARER_OWNER_HCLINK:
             return "HCLINK";
+        case HCCAST_P2P_BEARER_OWNER_CTXSCREEN:
+            return "CTXSCREEN";
         case HCCAST_P2P_BEARER_OWNER_WIFI_MGR_API_COMPAT:
             return "WIFI_MGR_API_COMPAT";
         default:
@@ -141,10 +144,13 @@ static int hccast_p2p_bearer_do_init(hccast_p2p_bearer_owner_e owner,
     }
 
     hccast_wifi_mgr_p2p_set_user_state_cb(param.func_update_state);
-    hccast_p2p_session_router_init(hccast_wifi_mgr_p2p_state_bridge,
+    hccast_wifi_mgr_p2p_state_callback state_bridge = owner == HCCAST_P2P_BEARER_OWNER_CTXSCREEN
+        ? hccast_wifi_mgr_p2p_only_state_bridge : hccast_wifi_mgr_p2p_state_bridge;
+    hccast_p2p_session_router_init(state_bridge,
                                    (hccast_wifi_mgr_p2p_transport_abort_callback)hccast_p2p_bearer_abort,
                                    NULL);
     hccast_p2p_bearer_to_ctrl_param(&param, &ctrl_param);
+    ctrl_param.disable_wfd = owner == HCCAST_P2P_BEARER_OWNER_CTXSCREEN;
 
     ret = p2p_ctrl_init(&ctrl_param);
     if (ret < 0)
@@ -257,6 +263,13 @@ int hccast_p2p_bearer_acquire(hccast_p2p_bearer_owner_e owner,
     owner_bit = HCCAST_P2P_BEARER_OWNER_BIT(owner);
     pthread_mutex_lock(&g_p2p_bearer_mutex);
 
+    if (g_p2p_bearer_hold_bitmap &&
+        (owner == HCCAST_P2P_BEARER_OWNER_CTXSCREEN ||
+         (g_p2p_bearer_hold_bitmap & HCCAST_P2P_BEARER_OWNER_BIT(HCCAST_P2P_BEARER_OWNER_CTXSCREEN))))
+    {
+        pthread_mutex_unlock(&g_p2p_bearer_mutex);
+        return -1;
+    }
     if (!g_p2p_bearer_inited)
     {
         ret = hccast_p2p_bearer_do_init(owner, p2p_param);
@@ -408,4 +421,28 @@ int hccast_p2p_bearer_abort(void)
     pthread_mutex_unlock(&g_p2p_bearer_mutex);
 
     return ret;
+}
+/* Exclusive receiver mode uses the link state callback directly. No protocol
+ * probes are registered on this bearer. */
+int hccast_wifi_mgr_receiver_start(const hccast_wifi_p2p_param_t *params)
+{
+    const hccast_p2p_bearer_owner_e owner = HCCAST_P2P_BEARER_OWNER_CTXSCREEN;
+    if (hccast_p2p_bearer_acquire(owner, params) != 0)
+        return -1;
+    if (hccast_p2p_bearer_device_prepare(owner) != 0 ||
+        !hccast_p2p_bearer_set_enable(owner, true)) {
+        hccast_p2p_bearer_release(owner);
+        return -1;
+    }
+    return 0;
+}
+
+int hccast_wifi_mgr_receiver_listen(void)
+{
+    return hccast_p2p_bearer_set_enable(HCCAST_P2P_BEARER_OWNER_CTXSCREEN, true) ? 0 : -1;
+}
+
+void hccast_wifi_mgr_receiver_stop(void)
+{
+    hccast_p2p_bearer_release(HCCAST_P2P_BEARER_OWNER_CTXSCREEN);
 }

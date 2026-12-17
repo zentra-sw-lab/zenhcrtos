@@ -397,6 +397,83 @@ int i2c_read(FAR struct i2c_master_s *dev,
 
 int hc_i2c_transfer_noirq(int id, struct i2c_msg_s *msgs, int count);
 
+/* Same as hc_i2c_transfer_noirq(), with SCL at 'bps' for this transfer only
+ * (0: the bus speed from the dts). The bus speed is restored before returning,
+ * so the other devices on the bus keep their own speed.
+ */
+int hc_i2c_transfer_noirq_speed(int id, struct i2c_msg_s *msgs, int count, uint32_t bps);
+
+/****************************************************************************
+ * Name: hc_i2c_run_or_defer
+ *
+ * Description:
+ *   Run d->fn(d->arg) with exclusive access to I2C bus 'id'. Meant to be
+ *   called from interrupt context (e.g. a touch panel GPIO ISR).
+ *
+ *   - Bus idle: d->fn runs immediately in the caller's context.
+ *   - A transfer of another device is on the wire: the request is queued
+ *     and d->fn runs right after that single transfer (START..STOP) ends,
+ *     normally in the I2C transfer-done interrupt. Two rarer endings run it
+ *     in the task that owns the transfer instead: a transfer timeout, and
+ *     the end of a plain read longer than the FIFO. The other transfer is
+ *     never cut or resent.
+ *   - d already queued: nothing is added; the queued run covers this call.
+ *
+ *   d->fn is entered with interrupts disabled and owns the bus.
+ *   - Run in an interrupt (the caller's ISR or the transfer-done
+ *     interrupt): interrupts stay disabled to the end. The interrupt entry
+ *     (vPortInterruptHandoff) raises xCriticalNesting, so the
+ *     taskEXIT_CRITICAL() inside input_report() or wake_up() cannot bring
+ *     it to 0.
+ *   - Run in a task (the two rare endings above): xCriticalNesting is 0
+ *     there, so the first taskEXIT_CRITICAL() inside d->fn enables
+ *     interrupts for the rest of d->fn.
+ *   The bus stays safe either way: each hc_i2c_transfer_noirq() call
+ *   disables interrupts for its own transfer, and in the task case the
+ *   owning task still holds the bus lock.
+ *
+ *   d->fn may only use hc_i2c_transfer_noirq() on this bus; it must not
+ *   sleep, block or wait for locks, and should keep its transfers short.
+ *
+ * Input Parameters:
+ *   id - I2C bus number
+ *   d  - Caller-owned request, set up once with hc_i2c_deferred_init()
+ *
+ * Returned Value:
+ *   0: ran now, 1: queued, <0: A negated errno (d->fn will not run)
+ *
+ ****************************************************************************/
+
+struct hc_i2c_deferred
+{
+  void (*fn)(void *arg);
+  void *arg;
+  struct hc_i2c_deferred *next;   /* Owned by the I2C driver */
+  volatile int pending;           /* Owned by the I2C driver */
+};
+
+void hc_i2c_deferred_init(struct hc_i2c_deferred *d,
+                          void (*fn)(void *arg), void *arg);
+int hc_i2c_run_or_defer(int id, struct hc_i2c_deferred *d);
+void hc_i2c_deferred_cancel(int id, struct hc_i2c_deferred *d);
+
+/* Bus number N of an "/dev/i2cN" path, or -1 */
+static inline int hc_i2c_devpath_to_id(const char *devpath)
+{
+  const char *p = devpath;
+
+  if (!p || !*p)
+    return -1;
+
+  while (p[1])
+    p++;
+
+  if (*p < '0' || *p > '9')
+    return -1;
+
+  return *p - '0';
+}
+
 #undef EXTERN
 #if defined(__cplusplus)
 }

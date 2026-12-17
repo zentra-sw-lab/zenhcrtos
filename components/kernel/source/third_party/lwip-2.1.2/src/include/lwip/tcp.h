@@ -137,11 +137,13 @@ typedef err_t (*tcp_connected_fn)(void *arg, struct tcp_pcb *tpcb, err_t err);
 #define RCV_WND_SCALE(pcb, wnd) (((wnd) >> (pcb)->rcv_scale))
 #define SND_WND_SCALE(pcb, wnd) (((wnd) << (pcb)->snd_scale))
 #define TCPWND16(x)             ((u16_t)LWIP_MIN((x), 0xFFFF))
-#define TCP_WND_MAX(pcb)        ((tcpwnd_size_t)(((pcb)->flags & TF_WND_SCALE) ? TCP_WND : TCPWND16(TCP_WND)))
+#define TCP_WND_CONFIGURED(pcb) ((pcb)->rcv_wnd_limit ? (pcb)->rcv_wnd_limit : TCP_WND)
+#define TCP_WND_MAX(pcb)        ((tcpwnd_size_t)(((pcb)->flags & TF_WND_SCALE) ? TCP_WND_CONFIGURED(pcb) : TCPWND16(TCP_WND_CONFIGURED(pcb))))
 #else
 #define RCV_WND_SCALE(pcb, wnd) (wnd)
 #define SND_WND_SCALE(pcb, wnd) (wnd)
 #define TCPWND16(x)             (x)
+#define TCP_WND_CONFIGURED(pcb) TCP_WND
 #define TCP_WND_MAX(pcb)        TCP_WND
 #endif
 /* Increments a tcpwnd_size_t and holds at max value rather than rollover */
@@ -225,6 +227,9 @@ struct tcp_pcb_listen {
   IP_PCB;
 /** Protocol specific PCB members */
   TCP_PCB_COMMON(struct tcp_pcb_listen);
+#if LWIP_WND_SCALE
+  tcpwnd_size_t rcv_wnd_limit; /* configured receive window for accepted connections */
+#endif
 
 #if LWIP_CALLBACK_API
   /* Function to call when a listener has been connected. */
@@ -281,6 +286,9 @@ struct tcp_pcb {
 
   /* receiver variables */
   u32_t rcv_nxt;   /* next seqno expected */
+#if LWIP_WND_SCALE
+  tcpwnd_size_t rcv_wnd_limit; /* zero uses the system default */
+#endif
   tcpwnd_size_t rcv_wnd;   /* receiver window available */
   tcpwnd_size_t rcv_ann_wnd; /* receiver window to announce */
   u32_t rcv_ann_right_edge; /* announced right edge of window */

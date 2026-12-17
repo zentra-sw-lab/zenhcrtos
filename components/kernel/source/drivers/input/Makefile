@@ -1,5 +1,6 @@
 input-y := input.o input-mt.o
 input-$(CONFIG_INPUT_JOYDEV) += joydev.o
+input-$(CONFIG_VIRTUAL_INPUT) += virtual_input.o
 
 cflags-y += -Wno-sign-compare
 

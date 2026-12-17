@@ -292,6 +292,7 @@ int wifi_ctrl_set_active_wifi_api(int wifi_model)
 #endif
 #if defined(WIFI_AIC8800D_SUPPORT)
         case HCCAST_NET_WIFI_8800D:
+        case HCCAST_NET_WIFI_8800DC:
             g_active_wifi_api = &g_wifi_ctrl_apis[HCCAST_WIFI_MODEL_RTL];
 #ifdef HC_RTOS
             g_active_wifi_api->sta_start = wifi_ctrl_wpas_aic_sta_thread_start;
